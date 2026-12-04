@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VanhFreq8D – Từ điển tần suất tiếng Việt 8 miền</title>
+  <meta name="description" content="Hệ thống tra cứu tần suất từ vựng tiếng Việt trên 8 miền ngữ liệu có trục lịch đại (báo chí, truyện dịch, phụ đề phim, văn bản luật, thơ, bình luận MXH, bách khoa, truyện Việt)." />
+  <link rel="canonical" href="./" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="vi_VN" />
+  <meta property="og:site_name" content="VanhFreq8D" />
+  <meta property="og:title" content="VanhFreq8D – Từ điển tần suất tiếng Việt 8 miền" />
+  <meta property="og:description" content="Hệ thống tra cứu tần suất từ vựng tiếng Việt trên 8 miền ngữ liệu có trục thời gian." />
+  <meta property="og:url" content="./" />
+
+  <script id="vanhfreq-jsonld" type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Dataset",
+    "name": "VanhFreq8D – Từ điển tần suất tiếng Việt 8 miền",
+    "description": "Hệ thống thống kê tần suất từ vựng tiếng Việt 8 miền ngữ liệu có trục lịch đại.",
+    "inLanguage": "vi"
+  }
+  </script>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+
+  <link href="assets/css/vanhfreq8d.css" rel="stylesheet" />
+</head>
+<body class="bg-body-tertiary">
+
+  <!-- Thanh đầu trang & điều hướng chính -->
+  <header class="navbar navbar-expand-lg bg-body border-bottom sticky-top">
+    <div class="container-fluid px-3 px-lg-4">
+      <a class="navbar-brand fw-semibold d-flex align-items-center gap-2" href="./" id="brand-home">
+        <span>VanhFreq8D</span>
+      </a>
+
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar"
+              aria-controls="mainNavbar" aria-expanded="false" aria-label="Mở trình đơn">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="mainNavbar">
+        <ul class="nav nav-pills me-auto my-2 my-lg-0 gap-1" id="main-nav-tabs">
+          <li class="nav-item">
+            <a class="nav-link active" id="nav-tab-table" data-view="table" href="./">
+              <i class="bi bi-table me-1"></i>Bảng tần suất
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" id="nav-tab-compare" data-view="compare" href="?v=compare">
+              <i class="bi bi-columns-gap me-1"></i>So sánh từ
+              <span class="badge text-bg-light border ms-1" id="compare-count-badge">0</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" id="nav-tab-about" data-view="about" href="?v=about">
+              <i class="bi bi-info-circle me-1"></i>Ngữ liệu & Chú giải
+            </a>
+          </li>
+        </ul>
+
+        <div class="small text-body-secondary text-lg-end" id="header-corpus-summary">
+          Đang tải thông tin ngữ liệu...
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Vùng hiển thị trạng thái tải / lỗi toàn cục -->
+  <div class="container-fluid px-3 px-lg-4" id="global-alert-container">
+    <div class="alert alert-light border d-flex align-items-center gap-2 mt-3 mb-0" id="loading-banner" role="status">
+      <div class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></div>
+      <span id="loading-message">Đang nạp siêu dữ liệu và bảng chỉ mục từ vựng VanhFreq8D...</span>
+    </div>
+  </div>
+
+  <!-- Nội dung chính -->
+  <main class="container-fluid px-3 px-lg-4 py-3">
+
+    <!-- KHUNG 1: BẢNG TẦN SUẤT CHÍNH                                        -->
+    <!-- =================================================================== -->
+    <section id="view-table" class="app-view">
+      <!-- Bộ lọc & tùy chọn chế độ xem -->
+      <div class="card mb-3">
+        <div class="card-body py-2 px-3">
+          <!-- Hàng gọn mặc định: Ô tìm từ, chế độ khớp & nút mở rộng -->
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="input-group input-group-sm" style="max-width: 440px;">
+              <span class="input-group-text bg-body-tertiary"><i class="bi bi-search"></i></span>
+              <input type="search" class="form-control" id="filter-search"
+                     placeholder="Nhập từ vựng cần tra..." autocomplete="off" />
+              <select class="form-select flex-grow-0 w-auto" id="filter-match-mode" title="Chế độ khớp từ">
+                <option value="exact" selected>Chính xác</option>
+                <option value="starts">Bắt đầu</option>
+                <option value="contains">Chứa</option>
+              </select>
+            </div>
+
+            <button class="btn btn-outline-secondary btn-sm" type="button"
+                    data-bs-toggle="collapse" data-bs-target="#advanced-filters-collapse"
+                    aria-expanded="false" aria-controls="advanced-filters-collapse"
+                    id="btn-toggle-filters">
+              <i class="bi bi-sliders me-1"></i>Bộ lọc mở rộng
+              <span class="badge text-bg-primary ms-1 d-none" id="active-filter-count">0</span>
+            </button>
+          </div>
+
+          <!-- Khu vực bộ lọc mở rộng (mặc định thu gọn) -->
+          <div class="collapse" id="advanced-filters-collapse">
+            <hr class="my-2" />
+            <div class="row g-2 align-items-end">
+              <!-- Chế độ Tách POS / Gộp POS -->
+              <div class="col-6 col-md-3 col-lg-2">
+                <label class="form-label small mb-1 d-block">Chế độ từ loại</label>
+                <div class="btn-group btn-group-sm w-100" role="group" aria-label="Chế độ từ loại">
+                  <input type="radio" class="btn-check" name="posMode" id="mode-split" value="split" checked />
+                  <label class="btn btn-outline-primary" for="mode-split">Tách POS</label>
+
+                  <input type="radio" class="btn-check" name="posMode" id="mode-merged" value="merged" />
+                  <label class="btn btn-outline-primary" for="mode-merged">Gộp POS</label>
+                </div>
+              </div>
+
+              <!-- Phạm vi miền ngữ liệu -->
+              <div class="col-6 col-md-3 col-lg-3">
+                <label for="filter-domain" class="form-label small mb-1">Phạm vi miền</label>
+                <select class="form-select form-select-sm" id="filter-domain">
+                  <option value="0" selected>0 – Toàn ngữ liệu (8 miền)</option>
+                </select>
+              </div>
+
+              <!-- Lọc theo nhãn từ loại (POS) -->
+              <div class="col-6 col-md-3 col-lg-3">
+                <label for="filter-pos" class="form-label small mb-1">Từ loại (POS)</label>
+                <select class="form-select form-select-sm" id="filter-pos">
+                  <option value="ALL" selected>Tất cả từ loại</option>
+                </select>
+              </div>
+
+              <!-- Lọc theo cờ hiệu / nhóm từ -->
+              <div class="col-6 col-md-3 col-lg-4">
+                <label for="filter-flag" class="form-label small mb-1">Nhãn phân loại</label>
+                <select class="form-select form-select-sm" id="filter-flag">
+                  <option value="ALL" selected>Tất cả nhãn</option>
+                  <option value="NONE">Không gắn cờ đặc biệt</option>
+                </select>
+              </div>
+            </div>
+
+            <hr class="my-2" />
+
+            <!-- Hàng tùy chọn phụ: Hiện mục đánh dấu (*), đặt lại bộ lọc & chú giải cờ -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <div class="d-flex flex-wrap align-items-center gap-3">
+                <div class="form-check form-switch mb-0">
+                  <input class="form-check-input" type="checkbox" role="switch" id="toggle-starred" />
+                  <label class="form-check-label small" for="toggle-starred">
+                    Hiện mục từ cần rà soát (<code>*</code>)
+                  </label>
+                </div>
+
+                <div class="form-check form-switch mb-0">
+                  <input class="form-check-input" type="checkbox" role="switch" id="toggle-hide-np-fw" />
+                  <label class="form-check-label small" for="toggle-hide-np-fw">
+                    Ẩn danh từ riêng (<code>Np</code>) & từ ngoại ngữ (<code>FW</code>)
+                  </label>
+                </div>
+
+                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" id="btn-reset-filters">
+                  <i class="bi bi-arrow-counterclockwise me-1"></i>Đặt lại bộ lọc
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Thanh thông tin kết quả & số dòng mỗi trang -->
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 small">
+        <div id="table-result-summary" class="text-body-secondary">
+          Hiển thị 0 mục từ
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+          <label for="page-size-select" class="text-body-secondary mb-0">Số dòng:</label>
+          <select class="form-select form-select-sm w-auto" id="page-size-select">
+            <option value="50" selected>50</option>
+            <option value="100">100</option>
+            <option value="200">200</option>
+            <option value="500">500</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Bảng dữ liệu chính -->
+      <div class="card">
+        <div class="table-responsive table-scroll-wrap">
+          <table class="table table-striped table-hover align-middle mb-0" id="lexicon-table">
+            <thead class="sticky-top" id="lexicon-thead">
+              <!-- Dựng động theo chế độ Toàn ngữ liệu / Từng miền và Tách / Gộp POS -->
+            </thead>
+            <tbody class="table-group-divider" id="lexicon-tbody">
+              <tr>
+                <td colspan="14" class="text-center text-body-secondary py-4">
+                  Chưa có dữ liệu hiển thị.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Phân trang -->
+        <div class="card-footer bg-body d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+          <div class="small text-body-secondary" id="pagination-info">Trang 1 / 1</div>
+          <nav aria-label="Phân trang bảng tần suất">
+            <ul class="pagination pagination-sm mb-0" id="pagination-controls"></ul>
+          </nav>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- KHUNG 2: CHI TIẾT TỪ VỰNG (CHỈ MỞ KHI BẤM VÀO 1 TỪ CỤ THỂ)          -->
+    <!-- =================================================================== -->
+    <section id="view-profile" class="app-view d-none">
+      <!-- Thanh điều hướng quay lại & chuyển nhanh giữa các từ loại của cùng từ -->
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <a class="btn btn-outline-secondary btn-sm" id="btn-profile-back" href="./">
+            <i class="bi bi-arrow-left me-1"></i>Quay lại bảng tần suất
+          </a>
+          <div class="btn-group btn-group-sm" id="profile-pos-switcher" role="group"
+               aria-label="Chuyển đổi từ loại của mục từ"></div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" class="btn btn-outline-primary btn-sm" id="btn-profile-add-compare">
+            <i class="bi bi-plus-lg me-1"></i>Thêm vào so sánh
+          </button>
+        </div>
+      </div>
+
+      <!-- Khung trạng thái tải mảnh hồ sơ -->
+      <div id="profile-loading" class="alert alert-light border d-none" role="status">
+        <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+        Đang tải dữ liệu chi tiết của từ...
+      </div>
+
+      <!-- Nội dung chi tiết từ vựng -->
+      <div id="profile-content">
+        <!-- Đầu mục từ vựng -->
+        <div class="card mb-3">
+          <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+              <div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                  <h1 class="h3 mb-0 fw-bold" id="prof-word-title">–</h1>
+                  <span class="badge text-bg-primary" id="prof-pos-badge">–</span>
+                  <span id="prof-flags-container" class="d-inline-flex flex-wrap gap-1"></span>
+                </div>
+                <div class="small text-body-secondary" id="prof-subtitle"></div>
+              </div>
+
+              <!-- Tỷ lệ hình thái chữ viết & phân bổ từ loại -->
+              <div class="small text-body-secondary" id="prof-ortho-summary"></div>
+            </div>
+
+            <!-- Thanh tỷ lệ phân bổ các từ loại của cùng mặt chữ -->
+            <div class="mt-2 pt-2 border-top small d-none" id="prof-pos-breakdown-wrap">
+              <span class="text-body-secondary me-2">Phân bổ từ loại trong ngữ liệu:</span>
+              <span id="prof-pos-breakdown-list" class="d-inline-flex flex-wrap gap-2"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lưới các chỉ số định lượng cốt lõi -->
+        <div class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-xl-6 g-2 mb-3" id="prof-kpi-grid"></div>
+
+        <!-- Biểu đồ phân bố 8 miền & Biểu đồ lịch đại theo năm -->
+        <div class="row g-3 mb-3">
+          <div class="col-12 col-lg-5">
+            <div class="card h-100">
+              <div class="card-header bg-body d-flex justify-content-between align-items-center py-2">
+                <span class="fw-semibold small">Phân bố theo 8 miền ngữ liệu</span>
+                <select class="form-select form-select-sm w-auto" id="prof-domain-chart-metric">
+                  <option value="pmw" selected>PMW thực</option>
+                  <option value="bal_share_pct">Tỷ trọng cân bằng (%)</option>
+                  <option value="keyness">Chỉ số đặc trưng (Keyness)</option>
+                  <option value="count">Tần suất thô</option>
+                </select>
+              </div>
+              <div class="card-body">
+                <div class="chart-box-md">
+                  <canvas id="chart-profile-domains"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 col-lg-7">
+            <div class="card h-100">
+              <div class="card-header bg-body d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+                <span class="fw-semibold small">Diễn biến tần suất theo năm (PMW & khoảng tin cậy Wilson 95%)</span>
+                <select class="form-select form-select-sm w-auto" id="prof-yearly-domain-select">
+                  <option value="0" selected>Toàn ngữ liệu</option>
+                </select>
+              </div>
+              <div class="card-body">
+                <div class="chart-box-md">
+                  <canvas id="chart-profile-yearly"></canvas>
+                </div>
+                <div class="small text-body-secondary mt-2" id="prof-yearly-note"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bản đồ nhiệt phân tán trên 8 miền × 100 lát cắt -->
+        <div class="card mb-3">
+          <div class="card-header bg-body d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+            <span class="fw-semibold small">Độ phủ phân tán theo 100 lát cắt trên từng miền (PMW)</span>
+            <span class="small text-body-secondary" id="heatmap-hover-readout">
+              Di chuột vào từng ô lát cắt để xem chỉ số PMW chi tiết
+            </span>
+          </div>
+          <div class="card-body py-2 px-3">
+            <div id="prof-slice-heatmap" class="slice-heatmap-wrap"></div>
+          </div>
+        </div>
+
+        <!-- Bảng chi tiết 8 miền, Biến thể bề mặt & Kết hợp loại từ -->
+        <div class="row g-3">
+          <div class="col-12 col-xl-5">
+            <div class="card h-100">
+              <div class="card-header bg-body py-2 fw-semibold small">
+                Chỉ số chi tiết từng miền
+              </div>
+              <div class="table-responsive">
+                <table class="table table-striped table-hover align-middle mb-0 small" id="prof-domain-table">
+                  <thead>
+                    <tr>
+                      <th>Miền</th>
+                      <th class="text-end">Tần suất</th>
+                      <th class="text-end">PMW</th>
+                      <th class="text-end">Tỷ trọng CB</th>
+                      <th class="text-end">Keyness</th>
+                      <th class="text-end">Juilland D</th>
+                    </tr>
+                  </thead>
+                  <tbody class="table-group-divider"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 col-md-6 col-xl-3">
+            <div class="card h-100">
+              <div class="card-header bg-body py-2 fw-semibold small">
+                Biến thể chữ viết bề mặt
+              </div>
+              <div class="table-responsive table-sub-scroll">
+                <table class="table table-striped table-hover align-middle mb-0 small" id="prof-variants-table">
+                  <thead class="sticky-top">
+                    <tr>
+                      <th>Dạng bề mặt</th>
+                      <th class="text-end">Tần suất</th>
+                      <th class="text-end">Tỷ lệ</th>
+                    </tr>
+                  </thead>
+                  <tbody class="table-group-divider"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 col-md-6 col-xl-4">
+            <div class="card h-100">
+              <div class="card-header bg-body py-2 fw-semibold small">
+                Kết hợp loại từ tiêu biểu (logDice)
+              </div>
+              <div class="table-responsive table-sub-scroll">
+                <table class="table table-striped table-hover align-middle mb-0 small" id="prof-colloc-table">
+                  <thead class="sticky-top">
+                    <tr>
+                      <th>Từ kết hợp</th>
+                      <th>POS</th>
+                      <th class="text-end">Đồng xuất hiện</th>
+                      <th class="text-end">logDice</th>
+                    </tr>
+                  </thead>
+                  <tbody class="table-group-divider"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- KHUNG 3: SO SÁNH NHIỀU TỪ VỰNG (TỐI ĐA 8 TỪ)                         -->
+    <!-- =================================================================== -->
+    <section id="view-compare" class="app-view d-none">
+      <div class="card mb-3">
+        <div class="card-body py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div class="d-flex flex-wrap align-items-center gap-2" id="compare-pinned-chips">
+            <span class="small text-body-secondary">Chưa chọn từ nào để so sánh. Hãy bấm nút <strong>+</strong> ở bảng tần suất.</span>
+          </div>
+
+          <button type="button" class="btn btn-outline-danger btn-sm" id="btn-compare-clear">
+            <i class="bi bi-trash me-1"></i>Xóa danh sách so sánh
+          </button>
+        </div>
+      </div>
+
+      <div id="compare-empty-state" class="alert alert-light border">
+        Chọn tối đa 8 từ từ bảng tần suất hoặc trang chi tiết từ để đối chiếu chỉ số tổng hợp, phân bố 8 miền và diễn biến theo năm.
+      </div>
+
+      <div id="compare-content" class="d-none">
+        <!-- Bảng đối chiếu chỉ số -->
+        <div class="card mb-3">
+          <div class="card-header bg-body py-2 fw-semibold small">
+            Bảng đối chiếu chỉ số định lượng
+          </div>
+          <div class="table-responsive">
+            <table class="table table-striped table-hover align-middle mb-0 small" id="compare-metrics-table">
+              <thead></thead>
+              <tbody class="table-group-divider"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Biểu đồ chồng lớp 8 miền & theo năm -->
+        <div class="row g-3">
+          <div class="col-12 col-lg-6">
+            <div class="card h-100">
+              <div class="card-header bg-body py-2 fw-semibold small">
+                So sánh phân bố PMW trên 8 miền
+              </div>
+              <div class="card-body">
+                <div class="chart-box-lg">
+                  <canvas id="chart-compare-domains"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 col-lg-6">
+            <div class="card h-100">
+              <div class="card-header bg-body py-2 fw-semibold small">
+                So sánh diễn biến PMW theo năm (Toàn ngữ liệu)
+              </div>
+              <div class="card-body">
+                <div class="chart-box-lg">
+                  <canvas id="chart-compare-yearly"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- KHUNG 4: THÔNG TIN NGỮ LIỆU & CHÚ GIẢI CHỈ SỐ                       -->
+    <!-- =================================================================== -->
+    <section id="view-about" class="app-view d-none">
+      <div class="row g-3 mb-3">
+        <div class="col-12 col-lg-6">
+          <div class="card h-100">
+            <div class="card-header bg-body py-2 fw-semibold small">
+              Quy mô ngữ liệu theo 8 miền
+            </div>
+            <div class="table-responsive">
+              <table class="table table-striped table-hover align-middle mb-0 small" id="about-domains-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Tên miền</th>
+                    <th class="text-end">Số từ tố (Token)</th>
+                    <th class="text-end">Số tài liệu</th>
+                    <th class="text-end">TB từ tố / tài liệu</th>
+                  </tr>
+                </thead>
+                <tbody class="table-group-divider"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-6">
+          <div class="card h-100">
+            <div class="card-header bg-body py-2 fw-semibold small">
+              Phân bố số lượng từ ngữ từ năm 2000
+            </div>
+            <div class="card-body">
+              <div class="chart-box-md">
+                <canvas id="chart-about-yearly"></canvas>
+              </div>
+              <div class="small text-body-secondary mt-2" id="about-corpus-notes"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header bg-body py-2 fw-semibold small">
+          Chú giải các chỉ số thống kê và nhãn từ vựng
+        </div>
+        <div class="card-body small" id="about-metrics-guide"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bootstrap JS Bundle & Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <!-- Điểm vào ứng dụng ES Module -->
+  <script type="module" src="assets/js/app.js"></script>
+</body>
+</html>

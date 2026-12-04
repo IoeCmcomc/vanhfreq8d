@@ -1,0 +1,163 @@
+/* Căn thẳng hàng các cột chữ số trong bảng và thẻ chỉ số */
+.num-col,
+.kpi-value {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Giới hạn chiều cao khung cuộn của bảng chính & bảng phụ */
+.table-scroll-wrap {
+  max-height: 70vh;
+}
+
+.table-sub-scroll {
+  max-height: 340px;
+}
+
+/* Cột tiêu đề có thể bấm sắp xếp */
+th.sortable-col {
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+th.sortable-col:hover {
+  background-color: var(--bs-secondary-bg);
+}
+
+/* Liên kết mở chi tiết từ vựng */
+.word-link {
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.word-link:hover {
+  text-decoration: underline;
+}
+
+/* Khung chiều cao cố định cho Chart.js tự co giãn */
+.chart-box-md {
+  position: relative;
+  height: 270px;
+  width: 100%;
+}
+
+.chart-box-lg {
+  position: relative;
+  height: 320px;
+  width: 100%;
+}
+
+/* ==========================================================================
+   BẢN ĐỒ NHIỆT 8 MIỀN × 100 LÁT CẮT
+   ========================================================================== */
+.slice-heatmap-wrap {
+  overflow-x: auto;
+}
+
+.heatmap-row {
+  display: grid;
+  grid-template-columns: 150px repeat(100, minmax(6px, 1fr));
+  align-items: center;
+  gap: 1px;
+  margin-bottom: 2px;
+}
+
+.heatmap-domain-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 8px;
+}
+
+.heatmap-cell {
+  height: 16px;
+  background-color: var(--bs-secondary-bg);
+  cursor: crosshair;
+}
+
+.heatmap-cell[data-level="1"] { background-color: #cfe2ff; }
+.heatmap-cell[data-level="2"] { background-color: #9ec5fe; }
+.heatmap-cell[data-level="3"] { background-color: #6ea8fe; }
+.heatmap-cell[data-level="4"] { background-color: #3d8bfd; }
+.heatmap-cell[data-level="5"] { background-color: #0d6efd; }
+
+/* ==========================================================================
+   LỚP NHÃN CỜ HIỆU TỪ VỰNG (TƯƠNG THÍCH LexiconStyler)
+   ========================================================================== */
+.lex-flag-badge {
+  display: inline-block;
+  padding: 0.15em 0.45em;
+  font-size: 0.75em;
+  font-weight: 500;
+  line-height: 1.2;
+  border-radius: var(--bs-border-radius-sm);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  white-space: nowrap;
+}
+
+.table-sub-scroll {
+  max-height: 340px;
+}
+
+/* Chuẩn hóa bảng Bootstrap 5.3 trong khung .card với viền mảnh giữa các cột */
+.card .table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.card .table > :not(caption) > * > * {
+  padding: 0.48rem 0.65rem;
+  border-bottom-width: var(--bs-border-width);
+  border-right: var(--bs-border-width) solid var(--bs-border-color-translucent);
+}
+
+.card .table > :not(caption) > * > *:last-child {
+  border-right: 0;
+}
+
+.card .table > thead th {
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--bs-emphasis-color);
+  background-color: var(--bs-tertiary-bg);
+  border-bottom: 2px solid var(--bs-border-color);
+  vertical-align: middle;
+}
+
+.card .table > tbody.table-group-divider {
+  border-top: 2px solid var(--bs-border-color);
+}
+
+.card .table > tbody > tr:last-child > td {
+  border-bottom: 0;
+}
+
+.lex-flag-badge {
+  display: inline-block;
+  padding: 0.15em 0.45em;
+  font-size: 0.75em;
+  font-weight: 500;
+  line-height: 1.2;
+  border-radius: var(--bs-border-radius-sm);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  white-space: nowrap;
+}
+
+.lex-flag-more-btn {
+  padding: 0.1rem 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.lex-flag-popover-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 260px;
+}
+
+.lex-flag-popover-item + .lex-flag-popover-item {
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--bs-border-color-translucent);
+}

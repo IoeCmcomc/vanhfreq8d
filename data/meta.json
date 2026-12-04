@@ -1,0 +1,1609 @@
+{
+  "project": {
+    "code": "VanhFreq8D",
+    "slug": "vanhfreq8d",
+    "title": "VanhFreq8D — Từ điển tần suất Tiếng Việt nhiều miền",
+    "subtitle": "Hệ thống thống kê tần suất từ vựng tiếng Việt 8 miền ngữ liệu có trục lịch đại",
+    "version": "1.0.0-static",
+    "generated_at": "2026-12-03T15:06:22+07:00"
+  },
+  "sharding": {
+    "num_shards": 256,
+    "hash_algo": "fnv1a_32_utf8",
+    "path_template": "data/profiles/{shard}.json"
+  },
+  "corpus": {
+    "global_tokens": 10586488313,
+    "global_docs": 22297682,
+    "num_domains": 8,
+    "num_slices": 100,
+    "thin_year_token_threshold": 20000000,
+    "undated_tokens": 241785883,
+    "undated_docs": 1016749,
+    "domains": [
+      {
+        "id": 1,
+        "name": "Báo chí",
+        "tokens": 9437526471,
+        "docs": 20574088,
+        "avg_tokens_per_doc": 458.71
+      },
+      {
+        "id": 2,
+        "name": "Truyện dịch",
+        "tokens": 227475502,
+        "docs": 106441,
+        "avg_tokens_per_doc": 2137.1
+      },
+      {
+        "id": 3,
+        "name": "Phụ đề",
+        "tokens": 224882505,
+        "docs": 58958,
+        "avg_tokens_per_doc": 3814.28
+      },
+      {
+        "id": 4,
+        "name": "Luật",
+        "tokens": 205334529,
+        "docs": 77133,
+        "avg_tokens_per_doc": 2662.08
+      },
+      {
+        "id": 5,
+        "name": "Thơ",
+        "tokens": 22345337,
+        "docs": 216612,
+        "avg_tokens_per_doc": 103.16
+      },
+      {
+        "id": 6,
+        "name": "Bình luận MXH",
+        "tokens": 241177080,
+        "docs": 449968,
+        "avg_tokens_per_doc": 535.99
+      },
+      {
+        "id": 7,
+        "name": "Bách khoa",
+        "tokens": 170154293,
+        "docs": 794115,
+        "avg_tokens_per_doc": 214.27
+      },
+      {
+        "id": 8,
+        "name": "Truyện Việt",
+        "tokens": 57592596,
+        "docs": 20367,
+        "avg_tokens_per_doc": 2827.74
+      }
+    ],
+    "yearly": [
+      {
+        "year": 1024,
+        "tokens": 1175,
+        "docs": 1,
+        "is_thin": true
+      },
+      {
+        "year": 1136,
+        "tokens": 2880,
+        "docs": 1,
+        "is_thin": true
+      },
+      {
+        "year": 1547,
+        "tokens": 54000,
+        "docs": 20,
+        "is_thin": true
+      },
+      {
+        "year": 1804,
+        "tokens": 110712,
+        "docs": 26,
+        "is_thin": true
+      },
+      {
+        "year": 1900,
+        "tokens": 1613,
+        "docs": 3,
+        "is_thin": true
+      },
+      {
+        "year": 1916,
+        "tokens": 3153,
+        "docs": 1,
+        "is_thin": true
+      },
+      {
+        "year": 1922,
+        "tokens": 50168,
+        "docs": 16,
+        "is_thin": true
+      },
+      {
+        "year": 1923,
+        "tokens": 93204,
+        "docs": 17,
+        "is_thin": true
+      },
+      {
+        "year": 1924,
+        "tokens": 196,
+        "docs": 1,
+        "is_thin": true
+      },
+      {
+        "year": 1925,
+        "tokens": 83234,
+        "docs": 16,
+        "is_thin": true
+      },
+      {
+        "year": 1926,
+        "tokens": 150712,
+        "docs": 33,
+        "is_thin": true
+      },
+      {
+        "year": 1928,
+        "tokens": 99847,
+        "docs": 29,
+        "is_thin": true
+      },
+      {
+        "year": 1929,
+        "tokens": 127144,
+        "docs": 43,
+        "is_thin": true
+      },
+      {
+        "year": 1930,
+        "tokens": 109040,
+        "docs": 23,
+        "is_thin": true
+      },
+      {
+        "year": 1931,
+        "tokens": 71154,
+        "docs": 21,
+        "is_thin": true
+      },
+      {
+        "year": 1932,
+        "tokens": 3788,
+        "docs": 2,
+        "is_thin": true
+      },
+      {
+        "year": 1933,
+        "tokens": 42720,
+        "docs": 19,
+        "is_thin": true
+      },
+      {
+        "year": 1934,
+        "tokens": 65372,
+        "docs": 31,
+        "is_thin": true
+      },
+      {
+        "year": 1935,
+        "tokens": 189908,
+        "docs": 52,
+        "is_thin": true
+      },
+      {
+        "year": 1936,
+        "tokens": 422134,
+        "docs": 154,
+        "is_thin": true
+      },
+      {
+        "year": 1937,
+        "tokens": 222196,
+        "docs": 102,
+        "is_thin": true
+      },
+      {
+        "year": 1938,
+        "tokens": 398950,
+        "docs": 215,
+        "is_thin": true
+      },
+      {
+        "year": 1939,
+        "tokens": 114800,
+        "docs": 53,
+        "is_thin": true
+      },
+      {
+        "year": 1940,
+        "tokens": 111887,
+        "docs": 44,
+        "is_thin": true
+      },
+      {
+        "year": 1941,
+        "tokens": 246932,
+        "docs": 99,
+        "is_thin": true
+      },
+      {
+        "year": 1942,
+        "tokens": 155465,
+        "docs": 58,
+        "is_thin": true
+      },
+      {
+        "year": 1943,
+        "tokens": 123875,
+        "docs": 62,
+        "is_thin": true
+      },
+      {
+        "year": 1944,
+        "tokens": 83414,
+        "docs": 28,
+        "is_thin": true
+      },
+      {
+        "year": 1945,
+        "tokens": 25724,
+        "docs": 6,
+        "is_thin": true
+      },
+      {
+        "year": 1946,
+        "tokens": 4830,
+        "docs": 2,
+        "is_thin": true
+      },
+      {
+        "year": 1948,
+        "tokens": 10342,
+        "docs": 2,
+        "is_thin": true
+      },
+      {
+        "year": 1954,
+        "tokens": 1963,
+        "docs": 1,
+        "is_thin": true
+      },
+      {
+        "year": 1956,
+        "tokens": 3925,
+        "docs": 4,
+        "is_thin": true
+      },
+      {
+        "year": 1957,
+        "tokens": 167032,
+        "docs": 34,
+        "is_thin": true
+      },
+      {
+        "year": 1958,
+        "tokens": 142180,
+        "docs": 243,
+        "is_thin": true
+      },
+      {
+        "year": 1959,
+        "tokens": 4513,
+        "docs": 8,
+        "is_thin": true
+      },
+      {
+        "year": 1960,
+        "tokens": 242169,
+        "docs": 96,
+        "is_thin": true
+      },
+      {
+        "year": 1961,
+        "tokens": 49449,
+        "docs": 23,
+        "is_thin": true
+      },
+      {
+        "year": 1962,
+        "tokens": 87000,
+        "docs": 45,
+        "is_thin": true
+      },
+      {
+        "year": 1963,
+        "tokens": 348402,
+        "docs": 92,
+        "is_thin": true
+      },
+      {
+        "year": 1964,
+        "tokens": 36965,
+        "docs": 24,
+        "is_thin": true
+      },
+      {
+        "year": 1965,
+        "tokens": 25921,
+        "docs": 13,
+        "is_thin": true
+      },
+      {
+        "year": 1966,
+        "tokens": 143742,
+        "docs": 24,
+        "is_thin": true
+      },
+      {
+        "year": 1967,
+        "tokens": 54448,
+        "docs": 29,
+        "is_thin": true
+      },
+      {
+        "year": 1968,
+        "tokens": 24647,
+        "docs": 9,
+        "is_thin": true
+      },
+      {
+        "year": 1969,
+        "tokens": 116013,
+        "docs": 23,
+        "is_thin": true
+      },
+      {
+        "year": 1970,
+        "tokens": 56929,
+        "docs": 101,
+        "is_thin": true
+      },
+      {
+        "year": 1971,
+        "tokens": 270108,
+        "docs": 114,
+        "is_thin": true
+      },
+      {
+        "year": 1972,
+        "tokens": 239793,
+        "docs": 73,
+        "is_thin": true
+      },
+      {
+        "year": 1973,
+        "tokens": 9266,
+        "docs": 8,
+        "is_thin": true
+      },
+      {
+        "year": 1974,
+        "tokens": 9147,
+        "docs": 9,
+        "is_thin": true
+      },
+      {
+        "year": 1975,
+        "tokens": 8550,
+        "docs": 7,
+        "is_thin": true
+      },
+      {
+        "year": 1976,
+        "tokens": 150638,
+        "docs": 45,
+        "is_thin": true
+      },
+      {
+        "year": 1977,
+        "tokens": 6913,
+        "docs": 8,
+        "is_thin": true
+      },
+      {
+        "year": 1978,
+        "tokens": 101268,
+        "docs": 22,
+        "is_thin": true
+      },
+      {
+        "year": 1979,
+        "tokens": 148413,
+        "docs": 47,
+        "is_thin": true
+      },
+      {
+        "year": 1980,
+        "tokens": 8779,
+        "docs": 9,
+        "is_thin": true
+      },
+      {
+        "year": 1981,
+        "tokens": 95118,
+        "docs": 25,
+        "is_thin": true
+      },
+      {
+        "year": 1982,
+        "tokens": 85593,
+        "docs": 47,
+        "is_thin": true
+      },
+      {
+        "year": 1983,
+        "tokens": 245849,
+        "docs": 111,
+        "is_thin": true
+      },
+      {
+        "year": 1984,
+        "tokens": 115609,
+        "docs": 23,
+        "is_thin": true
+      },
+      {
+        "year": 1985,
+        "tokens": 167671,
+        "docs": 43,
+        "is_thin": true
+      },
+      {
+        "year": 1986,
+        "tokens": 159174,
+        "docs": 42,
+        "is_thin": true
+      },
+      {
+        "year": 1987,
+        "tokens": 419413,
+        "docs": 64,
+        "is_thin": true
+      },
+      {
+        "year": 1988,
+        "tokens": 290937,
+        "docs": 100,
+        "is_thin": true
+      },
+      {
+        "year": 1989,
+        "tokens": 280833,
+        "docs": 94,
+        "is_thin": true
+      },
+      {
+        "year": 1990,
+        "tokens": 550745,
+        "docs": 277,
+        "is_thin": true
+      },
+      {
+        "year": 1991,
+        "tokens": 652707,
+        "docs": 360,
+        "is_thin": true
+      },
+      {
+        "year": 1992,
+        "tokens": 478199,
+        "docs": 319,
+        "is_thin": true
+      },
+      {
+        "year": 1993,
+        "tokens": 590487,
+        "docs": 350,
+        "is_thin": true
+      },
+      {
+        "year": 1994,
+        "tokens": 661252,
+        "docs": 417,
+        "is_thin": true
+      },
+      {
+        "year": 1995,
+        "tokens": 922997,
+        "docs": 674,
+        "is_thin": true
+      },
+      {
+        "year": 1996,
+        "tokens": 1191013,
+        "docs": 696,
+        "is_thin": true
+      },
+      {
+        "year": 1997,
+        "tokens": 1213193,
+        "docs": 759,
+        "is_thin": true
+      },
+      {
+        "year": 1998,
+        "tokens": 1526308,
+        "docs": 843,
+        "is_thin": true
+      },
+      {
+        "year": 1999,
+        "tokens": 2076468,
+        "docs": 1068,
+        "is_thin": true
+      },
+      {
+        "year": 2000,
+        "tokens": 2155812,
+        "docs": 1296,
+        "is_thin": true
+      },
+      {
+        "year": 2001,
+        "tokens": 2471590,
+        "docs": 2544,
+        "is_thin": true
+      },
+      {
+        "year": 2002,
+        "tokens": 2240982,
+        "docs": 3125,
+        "is_thin": true
+      },
+      {
+        "year": 2003,
+        "tokens": 3850683,
+        "docs": 3381,
+        "is_thin": true
+      },
+      {
+        "year": 2004,
+        "tokens": 5403122,
+        "docs": 5329,
+        "is_thin": true
+      },
+      {
+        "year": 2005,
+        "tokens": 16220825,
+        "docs": 31795,
+        "is_thin": true
+      },
+      {
+        "year": 2006,
+        "tokens": 25444119,
+        "docs": 51092,
+        "is_thin": false
+      },
+      {
+        "year": 2007,
+        "tokens": 30878317,
+        "docs": 61049,
+        "is_thin": false
+      },
+      {
+        "year": 2008,
+        "tokens": 50704213,
+        "docs": 106408,
+        "is_thin": false
+      },
+      {
+        "year": 2009,
+        "tokens": 53489972,
+        "docs": 118905,
+        "is_thin": false
+      },
+      {
+        "year": 2010,
+        "tokens": 151918244,
+        "docs": 362583,
+        "is_thin": false
+      },
+      {
+        "year": 2011,
+        "tokens": 231297012,
+        "docs": 567362,
+        "is_thin": false
+      },
+      {
+        "year": 2012,
+        "tokens": 277696785,
+        "docs": 670454,
+        "is_thin": false
+      },
+      {
+        "year": 2013,
+        "tokens": 325458980,
+        "docs": 765065,
+        "is_thin": false
+      },
+      {
+        "year": 2014,
+        "tokens": 359754242,
+        "docs": 849918,
+        "is_thin": false
+      },
+      {
+        "year": 2015,
+        "tokens": 440759010,
+        "docs": 1026459,
+        "is_thin": false
+      },
+      {
+        "year": 2016,
+        "tokens": 513723747,
+        "docs": 1242690,
+        "is_thin": false
+      },
+      {
+        "year": 2017,
+        "tokens": 555775649,
+        "docs": 1298224,
+        "is_thin": false
+      },
+      {
+        "year": 2018,
+        "tokens": 586927931,
+        "docs": 1345737,
+        "is_thin": false
+      },
+      {
+        "year": 2019,
+        "tokens": 695703208,
+        "docs": 1588126,
+        "is_thin": false
+      },
+      {
+        "year": 2020,
+        "tokens": 859352829,
+        "docs": 1894314,
+        "is_thin": false
+      },
+      {
+        "year": 2021,
+        "tokens": 914745646,
+        "docs": 1790730,
+        "is_thin": false
+      },
+      {
+        "year": 2022,
+        "tokens": 923031971,
+        "docs": 1745237,
+        "is_thin": false
+      },
+      {
+        "year": 2023,
+        "tokens": 967958300,
+        "docs": 1841280,
+        "is_thin": false
+      },
+      {
+        "year": 2024,
+        "tokens": 1041729373,
+        "docs": 1773422,
+        "is_thin": false
+      },
+      {
+        "year": 2025,
+        "tokens": 1078784042,
+        "docs": 2016538,
+        "is_thin": false
+      },
+      {
+        "year": 2026,
+        "tokens": 209863518,
+        "docs": 395404,
+        "is_thin": false
+      }
+    ],
+    "system_meta": {
+      "total_ch_tokens": 1697102669,
+      "total_x_tokens": 4152655,
+      "processed_docs": 22297686,
+      "is_merged": 1,
+      "merged_partial_batches": 2,
+      "merged_at_unix": 1794926287
+    }
+  },
+  "lexicon_counts": {
+    "split_total": 20782,
+    "split_standard": 19640,
+    "split_starred": 1142,
+    "merged_total": 10792,
+    "merged_standard": 10286,
+    "merged_starred": 506
+  },
+  "domains": [
+    {
+      "id": 0,
+      "name": "Toàn bộ ngữ liệu"
+    },
+    {
+      "id": 1,
+      "name": "Báo chí"
+    },
+    {
+      "id": 2,
+      "name": "Truyện dịch"
+    },
+    {
+      "id": 3,
+      "name": "Phụ đề"
+    },
+    {
+      "id": 4,
+      "name": "Luật"
+    },
+    {
+      "id": 5,
+      "name": "Thơ"
+    },
+    {
+      "id": 6,
+      "name": "Bình luận MXH"
+    },
+    {
+      "id": 7,
+      "name": "Bách khoa"
+    },
+    {
+      "id": 8,
+      "name": "Truyện Việt"
+    }
+  ],
+  "pos_tags": [
+    {
+      "id": 1,
+      "code": "N",
+      "name": "Danh từ chung",
+      "group": "Thực từ",
+      "description": "Danh từ chỉ khái niệm, thực thể, vật thể phổ thông (vd: mục tiêu, kinh tế, báo chí)."
+    },
+    {
+      "id": 2,
+      "code": "Np",
+      "name": "Danh từ riêng",
+      "group": "Thực từ",
+      "description": "Tên người, địa danh, tên tổ chức (vd: Thái Nguyên, Việt Nam, Nguyễn Du)."
+    },
+    {
+      "id": 3,
+      "code": "Nc",
+      "name": "Danh từ chỉ loại",
+      "group": "Thực từ",
+      "description": "Từ đứng trước danh từ để chỉ cá thể, đơn vị tự nhiên (vd: con, cái, chiếc, bức, ngôi)."
+    },
+    {
+      "id": 4,
+      "code": "Nu",
+      "name": "Danh từ đơn vị",
+      "group": "Thực từ",
+      "description": "Từ chỉ đơn vị đo lường, tiền tệ, thời gian (vd: mét, cân, giờ, đồng, tuổi, ha)."
+    },
+    {
+      "id": 5,
+      "code": "V",
+      "name": "Động từ",
+      "group": "Thực từ",
+      "description": "Từ chỉ hành động, quá trình, trạng thái (vd: xây dựng, trở thành, nghiên cứu)."
+    },
+    {
+      "id": 6,
+      "code": "A",
+      "name": "Tính từ",
+      "group": "Thực từ",
+      "description": "Từ chỉ tính chất, đặc điểm, mức độ (vd: hiện đại, trang trọng, đẹp, nhanh)."
+    },
+    {
+      "id": 7,
+      "code": "M",
+      "name": "Số từ",
+      "group": "Thực từ",
+      "description": "Từ chỉ số đếm, số lượng, thứ tự (vd: một, hai, 100, 2030)."
+    },
+    {
+      "id": 8,
+      "code": "P",
+      "name": "Đại từ",
+      "group": "Hư từ",
+      "description": "Từ dùng để xưng hô hoặc thay thế (vd: tôi, chúng ta, họ, nó, này, kia)."
+    },
+    {
+      "id": 9,
+      "code": "R",
+      "name": "Phó từ",
+      "group": "Hư từ",
+      "description": "Từ bổ nghĩa cho động từ, tính từ về thời thể, mức độ, phủ định (vd: không, đã, sẽ, đang, rất)."
+    },
+    {
+      "id": 10,
+      "code": "L",
+      "name": "Định từ",
+      "group": "Hư từ",
+      "description": "Từ chỉ lượng đứng trước danh từ (vd: những, các, mọi, mấy, từng)."
+    },
+    {
+      "id": 11,
+      "code": "E",
+      "name": "Giới từ",
+      "group": "Hư từ",
+      "description": "Từ biểu thị quan hệ ngữ pháp về không gian, thời gian, sở hữu (vd: với, đến, của, trong, tại)."
+    },
+    {
+      "id": 12,
+      "code": "C",
+      "name": "Liên từ",
+      "group": "Hư từ",
+      "description": "Từ nối các từ, cụm từ hoặc mệnh đề (vd: và, hoặc, nhưng, vì, tuy nhiên)."
+    },
+    {
+      "id": 13,
+      "code": "I",
+      "name": "Thán từ",
+      "group": "Hư từ",
+      "description": "Từ biểu lộ cảm xúc trực tiếp hoặc tiếng gọi đáp (vd: ôi, chao ôi, vâng, ạ)."
+    },
+    {
+      "id": 14,
+      "code": "T",
+      "name": "Trợ từ / Tình thái từ",
+      "group": "Hư từ",
+      "description": "Từ nhấn mạnh hoặc biểu thị sắc thái câu hỏi, cầu khiến (vd: chính, ngay, cả, chứ, chăng)."
+    },
+    {
+      "id": 15,
+      "code": "FW",
+      "name": "Từ ngoại ngữ",
+      "group": "Đặc biệt",
+      "description": "Từ nước ngoài chưa Việt hoá hoàn toàn dùng xen trong câu tiếng Việt."
+    }
+  ],
+  "metrics_schema": [
+    {
+      "key": "rank",
+      "table_header": "Hạng",
+      "detail_label": "Hạng",
+      "description": "Thứ hạng trong phạm vi lọc theo tiêu chí đang sắp xếp",
+      "align": "right",
+      "min_width": 64,
+      "format_type": "rank",
+      "is_word_column": false,
+      "sortable": false,
+      "sort_label": "Hạng",
+      "allowed_scopes": [
+        "domain",
+        "domain_year",
+        "global",
+        "year"
+      ],
+      "pos_mode": "both",
+      "views": [
+        "compare",
+        "master",
+        "profile"
+      ],
+      "higher_is_better": false,
+      "short_key": "rank"
+    },
+    {
+      "key": "word",
+      "table_header": "Từ vựng",
+      "detail_label": "Từ vựng",
+      "description": "Mục từ đã chuẩn hóa hình thái chữ viết",
+      "align": "left",
+      "min_width": 150,
+      "format_type": "string",
+      "is_word_column": true,
+      "sortable": false,
+      "sort_label": "Từ vựng",
+      "allowed_scopes": [
+        "domain",
+        "domain_year",
+        "global",
+        "year"
+      ],
+      "pos_mode": "both",
+      "views": [
+        "master"
+      ],
+      "higher_is_better": null,
+      "short_key": "w"
+    },
+    {
+      "key": "pos",
+      "table_header": "POS",
+      "detail_label": "Từ loại (POS)",
+      "description": "Nhãn từ loại (Part-of-Speech)",
+      "align": "center",
+      "min_width": 56,
+      "format_type": "string",
+      "is_word_column": false,
+      "sortable": false,
+      "sort_label": "POS",
+      "allowed_scopes": [
+        "domain",
+        "domain_year",
+        "global",
+        "year"
+      ],
+      "pos_mode": "split_only",
+      "views": [
+        "compare",
+        "master"
+      ],
+      "higher_is_better": null,
+      "short_key": "p"
+    },
+    {
+      "key": "pos_list",
+      "table_header": "Các POS",
+      "detail_label": "Các POS cấu thành",
+      "description": "Danh sách các nhãn từ loại xuất hiện của mục từ khi gộp POS",
+      "align": "center",
+      "min_width": 84,
+      "format_type": "string",
+      "is_word_column": false,
+      "sortable": false,
+      "sort_label": "Các POS",
+      "allowed_scopes": [
+        "domain",
+        "domain_year",
+        "global",
+        "year"
+      ],
+      "pos_mode": "merged_only",
+      "views": [
+        "compare",
+        "master",
+        "profile"
+      ],
+      "higher_is_better": null,
+      "short_key": "p"
+    },
+    {
+      "key": "usage_score",
+      "table_header": "Điểm SD",
+      "detail_label": "Điểm SD (U_bal)",
+      "description": "Điểm sử dụng chuẩn hóa theo cận dưới Wilson 95% và độ phân bổ của phạm vi đang xem",
+      "align": "right",
+      "min_width": 92,
+      "format_type": "float2",
+      "is_word_column": false,
+      "sortable": true,
+      "sort_label": "Điểm sử dụng (U)",
+      "allowed_scopes": [
+        "domain",
+        "domain_year",
+        "global",
+        "year"
+      ],
+      "pos_mode": "both",
+      "views": [
+        "compare",
+        "master",
+        "profile"
+      ],
+      "higher_is_better": true,
+      "short_key": "u"
+    },
+    {
+      "key": "raw_count",
+      "table_header": "Tần suất thô",
+      "detail_label": "Tần suất thô",
+      "description": "Tổng số lần xuất hiện thô trong phạm vi lọc",
+      "align": "right",
+      "min_width": 105,
+      "format_type": "int",
+      "is_word_column": false,
+      "sortable": true,
+      "sort_label": "Tần suất thô",
+      "allowed_scopes": [
+        "domain",
+        "domain_year",
+        "global",
+        "year"
+      ],
+      "pos_mode": "both",
+      "views": [
+        "compare",
+        "master",
+        "profile"
+      ],
+      "higher_is_better": true,
+      "short_key": "f"
+    },
+    {
+      "key": "f_adj",
+      "table_header": "F_adj",
+      "detail_label": "F_adj",
+      "description": "Tần suất hiệu chỉnh theo độ phân bổ trong miền (Raw Freq × PB trong miền)",
+      "align": "right",
+      "min_width": 98,
+      "format_type": "int",
+      "is_word_column": false,
+      "sortable": true,
+      "sort_label": "Tần suất hiệu chỉnh (F_adj)",
+      "allowed_scopes": [
+        "domain",
+        "global"
+      ],
+      "pos_mode": "both",
+      "views": [
+        "compare",
+        "master",
+        "profile"
+      ],
+      "higher_is_better": true,
+      "short_key": "fa"
+    },
+    {
+      "key": "f_lu",
+      "table_header": "F_lu",
+      "detail_label": "F_lu",
+      "description": "Tần suất hiệu chỉnh theo tỷ lệ đơn vị logic (Raw Freq × min(1, ĐV logic / Tài liệu))",
+      "align": "right",
+      "min_width": 92,
+      "format_type": "float1",
+      "is_word_column": false,
+      "sortable": false,
+      "sort_label": "F_lu",
+      "allowed_scopes": [
+        "global"
+      ],
+      "pos_mode": "split_only",
+      "views": [
+        "compare",
+        "profile"
+      ],
+      "higher_is_better": true
+    },
+    {
+      "key": "pmw",
+      "table_header": "PMW thực",
+      "detail_label": "PMW thực",
+      "description": "Tần suất tương đối trên 1 triệu từ tố tính trên tổng token thực của phạm vi lọc",
+      "align": "right",
+      "min_width": 88,
+      "format_type": "float2",
+      "is_word_column": false,
+      "sortable": true,
+      "sort_label": "PMW thực tế",
+      "allowed_scopes": [
+        "domain",
+        "domain_year",
+        "global",
+        "year"
+      ],
+      "pos_mode": "both",
+      "views": [
+        "compare",
+        "master",
+        "profile"
+      ],
+      "higher_is_better": true,
+      "short_key": "pmw"
+    },
+    {
+      "key": "pmw_bal",
+      "table_header": "PMW CB",
+      "detail_label": "PMW CB 8 miền",
+      "description": "PMW cân bằng: Trung bình cộng PMW của 8 miền (12,5%/miền, chống lệch Báo chí)",
+      "align": "right",
+      "min_width": 86,
+      "format_type": "float2",
+      "is_word_column": false,
+      "sortable": true,
+      "sort_label": "PMW cân bằng 8 miền",
+      "allowed_scopes": [
+        "global",
+        "year"
+      ],
+      "pos_mode": "both",
+      "views": [
+        "compare",
+        "master",
+        "profile"
+      ],
+      "higher_is_better": true,
+      "short_key": "pb"
+    },
+    {
+      "key": "zipf",
+      "table_header": "Zipf thực",
+      "detail_label": "Zipf",
+      "description": "Thang điểm Zipf tính trên PMW thực (log10(PMW) + 3)",
+      "align": "right",
+      "min_width": 72,
+      "format_type": "float2",
+      "is_word_column": false,
+      "sortable": false,
+      "sort_label": "Zipf thực",
+      "allowed_scopes": [
+        "domain",
+        "domain_year",
+        "global",
+        "year"
+      ],
+      "pos_mode": "both",
+      "views": [
+        "compare",
+        "profile"
+      ],
+      "higher_is_better": true
+    },
+    {
+      "key": "zipf_bal",
+      "table_header": "Zipf",
+      "detail_label": "Zipf CB",
+      "description": "Thang điểm Zipf (log10(PMW_CB) + 3 khi xem toàn miền; log10(PMW) + 3 khi lọc một miền/năm)",
+      "align": "right",
+      "min_width": 72,
+      "format_type": "float2",
+      "is_word_column": false,
+      "sortable": false,
+      "sort_label": "Zipf",
+      "allowed_scopes": [
+        "domain",
+        "domain_year",
+        "global",
+        "year"
+      ],
+      "pos_mode": "both",
+      "views": [
+        "compare",
+        "master",
+        "profile"
+      ],
+      "higher_is_better": true,
+      "short_key": "zb"
+    },
+    {
+      "key": "keyness",
+      "table_header": "Hệ số ĐT",
+      "detail_label": "Hệ số đặc trưng",
+      "description": "Hệ số đặc trưng (Lift): Tỷ lệ PMW trong miền/năm đang lọc so với PMW toàn ngữ liệu",
+      "align": "right",
+      "min_width": 82,
+      "format_type": "lift",
+      "is_word_column": false,
+      "sortable": true,
+      "sort_label": "Hệ số đặc trưng (Lift)",
+      "allowed_scopes": [
+        "domain",
+        "domain_year",
+        "year"
+      ],
+      "pos_mode": "both",
+      "views": [
+        "compare",
+        "master"
+      ],
+      "higher_is_better": true,
+      "short_key": "keyness"
+    },
+    {
+      "key": "d_domain",
+      "table_header": "PB Liên miền",
+      "detail_label": "PB Liên miền",
+      "description": "Độ phân bổ liên miền chuẩn hóa 1 - DP_norm trên PMW 8 miền (0.0 → 1.0)",
+      "align": "right",
+      "min_width": 96,
+      "format_type": "float4",
+      "is_word_column": false,
+      "sortable": true,
+      "sort_label": "Phân bổ liên miền (1 - DP_norm)",
+      "allowed_scopes": [
+        "global",
+        "year"
+      ],
+      "pos_mode": "both",
+      "views": [
+        "compare",
+        "master",
+        "profile"
+      ],
+      "higher_is_better": true,
+      "short_key": "dd"
+    },
+    {
+      "key": "dominant_domain",
+      "table_header": "Miền chủ đạo",
+      "detail_label": "Miền chủ đạo",
+      "description": "Miền có tỷ trọng PMW chuẩn hóa cao nhất (chỉ hiện khi tần suất ≥ 10 và tỷ trọng ≥ 25%)",
+      "align": "left",
+      "min_width": 118,
+      "format_type": "string",
+      "is_word_column": false,
+      "sortable": false,
+      "sort_label": "Miền chủ đạo",
+      "allowed_scopes": [
+        "global",
+        "year"
+      ],
+      "pos_mode": "both",
+      "views": [
+        "compare",
+        "master",
+        "profile"
+      ],
+      "higher_is_better": null,
+      "short_key": "dom"
+    },
+    {
+      "key": "juilland_d",
+      "table_header": "PB trong miền",
+      "detail_label": "PB trong miền",
+      "description": "Độ phân bổ trong miền D_intra (bình quân gia quyền Juilland's D trên 100 lát cắt từng miền)",
+      "align": "right",
+      "min_width": 94,
+      "format_type": "float4",
+      "is_word_column": false,
+      "sortable": true,
+      "sort_label": "Phân bổ trong miền (D_intra)",
+      "allowed_scopes": [
+        "domain",
+        "global"
+      ],
+      "pos_mode": "both",
+      "views": [
+        "compare",
+        "master",
+        "profile"
+      ],
+      "higher_is_better": true,
+      "short_key": "jd"
+    },
+    {
+      "key": "doc_count",
+      "table_header": "Số tài liệu",
+      "detail_label": "Số tài liệu",
+      "description": "Số lượng tài liệu (bài báo, chương truyện, tập phim...) có chứa mục từ",
+      "align": "right",
+      "min_width": 96,
+      "format_type": "int",
+      "is_word_column": false,
+      "sortable": true,
+      "sort_label": "Số tài liệu",
+      "allowed_scopes": [
+        "domain",
+        "domain_year",
+        "global",
+        "year"
+      ],
+      "pos_mode": "split_only",
+      "views": [
+        "compare",
+        "master",
+        "profile"
+      ],
+      "higher_is_better": true,
+      "short_key": "dc"
+    },
+    {
+      "key": "tf_per_doc",
+      "table_header": "TS/Tài liệu",
+      "detail_label": "TS/Tài liệu",
+      "description": "Tần suất xuất hiện trung bình trên mỗi tài liệu chứa từ (đo mức độ lặp trong văn bản)",
+      "align": "right",
+      "min_width": 88,
+      "format_type": "float2",
+      "is_word_column": false,
+      "sortable": true,
+      "sort_label": "Tần suất TB / tài liệu",
+      "allowed_scopes": [
+        "domain",
+        "domain_year",
+        "global",
+        "year"
+      ],
+      "pos_mode": "split_only",
+      "views": [
+        "compare",
+        "master",
+        "profile"
+      ],
+      "higher_is_better": null,
+      "short_key": "tpd"
+    },
+    {
+      "key": "avg_rel_tf_ppm",
+      "table_header": "PPM/Bài",
+      "detail_label": "Mật độ TB/bài (ppm)",
+      "description": "Mật độ tần suất tương đối trung bình trên mỗi tài liệu chứa từ (đơn vị phần triệu)",
+      "align": "right",
+      "min_width": 92,
+      "format_type": "float1",
+      "is_word_column": false,
+      "sortable": false,
+      "sort_label": "PPM/Bài",
+      "allowed_scopes": [
+        "global"
+      ],
+      "pos_mode": "split_only",
+      "views": [
+        "compare",
+        "profile"
+      ],
+      "higher_is_better": null
+    },
+    {
+      "key": "logic_unit_count",
+      "table_header": "Số ĐV logic",
+      "detail_label": "Số ĐV logic",
+      "description": "Số đơn vị logic độc lập (tính trọn bộ truyện/phim là 1 đơn vị; miền khác = số tài liệu)",
+      "align": "right",
+      "min_width": 96,
+      "format_type": "int",
+      "is_word_column": false,
+      "sortable": true,
+      "sort_label": "Số đơn vị logic",
+      "allowed_scopes": [
+        "global"
+      ],
+      "pos_mode": "split_only",
+      "views": [
+        "compare",
+        "master",
+        "profile"
+      ],
+      "higher_is_better": true,
+      "short_key": "lu"
+    },
+    {
+      "key": "head_ratio",
+      "table_header": "Đầu câu (%)",
+      "detail_label": "Đầu câu",
+      "description": "Tỷ lệ lần xuất hiện ở vị trí đầu câu (%)",
+      "align": "right",
+      "min_width": 80,
+      "format_type": "pct1",
+      "is_word_column": false,
+      "sortable": false,
+      "sort_label": "Đầu câu (%)",
+      "allowed_scopes": [
+        "global"
+      ],
+      "pos_mode": "both",
+      "views": [
+        "compare",
+        "profile"
+      ],
+      "higher_is_better": null
+    },
+    {
+      "key": "tail_ratio",
+      "table_header": "Cuối câu (%)",
+      "detail_label": "Cuối câu",
+      "description": "Tỷ lệ lần xuất hiện ở vị trí cuối câu (%)",
+      "align": "right",
+      "min_width": 80,
+      "format_type": "pct1",
+      "is_word_column": false,
+      "sortable": false,
+      "sort_label": "Cuối câu (%)",
+      "allowed_scopes": [
+        "global"
+      ],
+      "pos_mode": "both",
+      "views": [
+        "compare",
+        "profile"
+      ],
+      "higher_is_better": null
+    },
+    {
+      "key": "bracket_ratio",
+      "table_header": "Trong ngoặc (%)",
+      "detail_label": "Trong ngoặc",
+      "description": "Tỷ lệ lần xuất hiện bên trong dấu ngoặc / trích dẫn (%)",
+      "align": "right",
+      "min_width": 84,
+      "format_type": "pct1",
+      "is_word_column": false,
+      "sortable": false,
+      "sort_label": "Trong ngoặc (%)",
+      "allowed_scopes": [
+        "global"
+      ],
+      "pos_mode": "both",
+      "views": [
+        "compare",
+        "profile"
+      ],
+      "higher_is_better": null
+    },
+    {
+      "key": "canonical_ratio",
+      "table_header": "Nguyên dạng (%)",
+      "detail_label": "Nguyên dạng",
+      "description": "Tỷ lệ lần xuất hiện khớp chính xác dạng viết chuẩn hóa (%)",
+      "align": "right",
+      "min_width": 88,
+      "format_type": "pct1",
+      "is_word_column": false,
+      "sortable": false,
+      "sort_label": "Nguyên dạng (%)",
+      "allowed_scopes": [
+        "global"
+      ],
+      "pos_mode": "both",
+      "views": [
+        "compare",
+        "profile"
+      ],
+      "higher_is_better": null
+    }
+  ],
+  "flag_legend": [
+    {
+      "flag_name": "KNLTV_LEVEL_A",
+      "flag_value": "2",
+      "css_class": "lex-knltv-a",
+      "label": "KNLTV Bậc A",
+      "description": "Thuộc top 1000 từ thông dụng KNLTV bậc A",
+      "bg_color": "#A5D6A7",
+      "fg_color": "#111111",
+      "underline": "0",
+      "strikeout": "0",
+      "italic": "0",
+      "bold": "0",
+      "suffix_emoji": ""
+    },
+    {
+      "flag_name": "KNLTV_LEVEL_B",
+      "flag_value": "4",
+      "css_class": "lex-knltv-b",
+      "label": "KNLTV Bậc B",
+      "description": "Thuộc top 651 từ thông dụng KNLTV bậc B",
+      "bg_color": "#90CAF9",
+      "fg_color": "#111111",
+      "underline": "0",
+      "strikeout": "0",
+      "italic": "0",
+      "bold": "0",
+      "suffix_emoji": ""
+    },
+    {
+      "flag_name": "KNLTV_LEVEL_C",
+      "flag_value": "8",
+      "css_class": "lex-knltv-c",
+      "label": "KNLTV Bậc C",
+      "description": "Thuộc top 1000 từ thông dụng KNLTV bậc C",
+      "bg_color": "#1565C0",
+      "fg_color": "#FFFFFF",
+      "underline": "0",
+      "strikeout": "0",
+      "italic": "0",
+      "bold": "0",
+      "suffix_emoji": ""
+    },
+    {
+      "flag_name": "AUDIOMETRY_ALL",
+      "flag_value": "16",
+      "css_class": "lex-audiometry-all",
+      "label": "Thử sức nghe (6–15t)",
+      "description": "Thuộc bảng từ thử sức nghe trẻ em 6–15 tuổi",
+      "bg_color": "#2E7D32",
+      "fg_color": "#FFFFFF",
+      "underline": "0",
+      "strikeout": "0",
+      "italic": "0",
+      "bold": "0",
+      "suffix_emoji": ""
+    },
+    {
+      "flag_name": "AUDIOMETRY_TOP_COMPOUND",
+      "flag_value": "32",
+      "css_class": "lex-audiometry-compound",
+      "label": "Top từ ghép nghe",
+      "description": "Thuộc top 600 từ ghép thử sức nghe trẻ 6–15 tuổi",
+      "bg_color": "#FFE082",
+      "fg_color": "#111111",
+      "underline": "0",
+      "strikeout": "0",
+      "italic": "0",
+      "bold": "0",
+      "suffix_emoji": ""
+    },
+    {
+      "flag_name": "AUDIOMETRY_TOP_SINGLE",
+      "flag_value": "64",
+      "css_class": "lex-audiometry-single",
+      "label": "Top từ đơn nghe",
+      "description": "Thuộc top 1000 từ đơn thử sức nghe trẻ 6–15 tuổi",
+      "bg_color": "#CE93D8",
+      "fg_color": "#FFFFFF",
+      "underline": "0",
+      "strikeout": "0",
+      "italic": "0",
+      "bold": "0",
+      "suffix_emoji": ""
+    },
+    {
+      "flag_name": "CORE_STOPWORD",
+      "flag_value": "1",
+      "css_class": "lex-core-stopword",
+      "label": "Từ dừng cốt lõi",
+      "description": "Khớp với danh sách từ dừng cốt lõi (core_stopwords.txt)",
+      "bg_color": "",
+      "fg_color": "",
+      "underline": "1",
+      "strikeout": "0",
+      "italic": "0",
+      "bold": "0",
+      "suffix_emoji": ""
+    },
+    {
+      "flag_name": "IN_VIET74K_EXCLUDE",
+      "flag_value": "1024",
+      "css_class": "lex-viet74k-exclude",
+      "label": "Loại trừ Viet74K",
+      "description": "Nằm trong danh sách loại trừ (viet74k_exclude.txt, khớp hoa/thường)",
+      "bg_color": "",
+      "fg_color": "",
+      "underline": "0",
+      "strikeout": "1",
+      "italic": "0",
+      "bold": "0",
+      "suffix_emoji": ""
+    },
+    {
+      "flag_name": "IN_CURATED_YAML_DICT",
+      "flag_value": "256",
+      "css_class": "lex-yaml-dict",
+      "label": "Từ điển COL/ViXiLem",
+      "description": "Có mặt trong từ điển UD_Vietnamese_COL hoặc ViXiLemDict",
+      "bg_color": "",
+      "fg_color": "",
+      "underline": "0",
+      "strikeout": "0",
+      "italic": "1",
+      "bold": "0",
+      "suffix_emoji": ""
+    },
+    {
+      "flag_name": "MATCH_CURATED_YAML_POS",
+      "flag_value": "512",
+      "css_class": "lex-yaml-pos",
+      "label": "Khớp POS từ điển",
+      "description": "Khớp cả nhãn từ loại (POS) trong từ điển COL hoặc ViXiLemDict",
+      "bg_color": "",
+      "fg_color": "",
+      "underline": "0",
+      "strikeout": "0",
+      "italic": "1",
+      "bold": "0",
+      "suffix_emoji": ""
+    },
+    {
+      "flag_name": "NON_VIETNAMESE_ALPHA",
+      "flag_value": "128",
+      "css_class": "lex-non-vi-alpha",
+      "label": "Chữ cái ngoại lai",
+      "description": "Chứa ký tự chữ cái không thuộc bảng chữ cái tiếng Việt",
+      "bg_color": "",
+      "fg_color": "",
+      "underline": "0",
+      "strikeout": "0",
+      "italic": "0",
+      "bold": "0",
+      "suffix_emoji": "🌐"
+    },
+    {
+      "flag_name": "IN_VIET74K",
+      "flag_value": "2048",
+      "css_class": "lex-viet74k",
+      "label": "Từ điển Viet74K",
+      "description": "Khớp mục từ trong Viet74K.txt (phân biệt hoa/thường, đã lọc loại trừ)",
+      "bg_color": "",
+      "fg_color": "",
+      "underline": "0",
+      "strikeout": "0",
+      "italic": "0",
+      "bold": "0",
+      "suffix_emoji": "📖"
+    }
+  ]
+}
