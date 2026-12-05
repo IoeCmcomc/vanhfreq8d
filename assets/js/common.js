@@ -11,6 +11,10 @@ import {
   IYNormalizer,
   normalizeTonePlacementNewStyle,
 } from '../../thuvien/ctnx_misc_trimmed.js';
+import {
+  computeDomainMetricFromTuple,
+  computeGlobalDerivedMetric,
+} from './metrics.js';
 
 export const MAX_COMPARE_ITEMS = 8;
 export const DEFAULT_NUM_SHARDS = 256;
@@ -181,6 +185,8 @@ export function normalizeGeneralQuery(text) {
 // 3. LƯỢC ĐỒ CỘT ĐỘNG & GIẢI NÉN DỮ LIỆU CHỈ MỤC
 // ============================================================================
 
+const DEFAULT_DOMAIN_TUPLE_SCHEMA = Object.freeze(['f', 'jd', 'dc']);
+const NF_TUPLE_KEYS = Object.freeze(['f', 'pb', 'dd', 'jd', 'u', 'p', 'mm', 'd']);
 const FALLBACK_SHORT_KEY = Object.freeze({
   rank: 'rank',
   word: 'w',
@@ -200,10 +206,6 @@ const FALLBACK_SHORT_KEY = Object.freeze({
   tf_per_doc: 'tpd',
   logic_unit_count: 'lu',
 });
-
-const DEFAULT_DOMAIN_TUPLE_SCHEMA = Object.freeze([
-  'u', 'f', 'fa', 'pmw', 'zb', 'keyness', 'jd', 'dc', 'tpd',
-]);
 
 /**
  * Xây dựng bộ tra cứu lược đồ từ `meta.metrics_schema` làm nguồn chân lý duy nhất.
@@ -273,11 +275,21 @@ export function buildSchemaRegistry(meta) {
  * Tạo hàm giải nén một hàng mảng JSON sang đối tượng chuẩn hóa dựa theo mảng `columns` của tệp JSON.
  * @param {string[]} columns
  * @param {string[]} domainTupleSchema
+ * @param {object} meta
  */
-export function createRowHydrator(columns, domainTupleSchema = DEFAULT_DOMAIN_TUPLE_SCHEMA) {
+export function createRowHydrator(
+  columns,
+  domainTupleSchema = DEFAULT_DOMAIN_TUPLE_SCHEMA,
+  meta = null
+) {
   const domainTupleIndex = {};
   (domainTupleSchema || DEFAULT_DOMAIN_TUPLE_SCHEMA).forEach((k, idx) => {
     domainTupleIndex[k] = idx;
+  });
+
+  const posIdToCode = new Map();
+  (meta?.pos_tags || []).forEach((t) => {
+    posIdToCode.set(Number(t.id), t.code);
   });
 
   const colNames = Array.isArray(columns) ? columns : [];
@@ -300,6 +312,10 @@ export function createRowHydrator(columns, domainTupleSchema = DEFAULT_DOMAIN_TU
       obj.d = {};
     }
 
+    if (obj.p === undefined && obj.pid !== null) {
+      obj.p = posIdToCode.get(Number(obj.pid)) || 'X';
+    }
+
     const word = String(obj.w ?? '');
     obj.w = word;
     obj.p = String(obj.p ?? '—');
@@ -310,7 +326,7 @@ export function createRowHydrator(columns, domainTupleSchema = DEFAULT_DOMAIN_TU
 }
 
 /**
- * Trích xuất giá trị chỉ số theo phạm vi miền (0 = toàn ngữ liệu, 1..8 = miền cụ thể).
+ * Trích xuất hoặc tự tính giá trị chỉ số theo phạm vi miền (0 = toàn ngữ liệu, 1..8 = miền cụ thể).
  * @param {object} item Bản ghi đã hydrate
  * @param {string} metricKey Khóa rút gọn ('u', 'f', 'pmw', 'keyness'...)
  * @param {number} domainId
@@ -320,18 +336,13 @@ export function getMetricValueForView(item, metricKey, domainId) {
     return item[metricKey];
   }
   if (domainId === 0) {
-    return item[metricKey] ?? null;
+    const direct = item[metricKey];
+    if (direct !== undefined && direct !== null) {
+      return direct;
+    }
+    return computeGlobalDerivedMetric(item, metricKey, AppState.meta);
   }
-
-  const domTuple = item.d[String(domainId)];
-  if (!domTuple) return null;
-
-  const idxMap = item._domainIdx || {};
-  const tupleIdx = idxMap[metricKey];
-  if (tupleIdx === undefined || tupleIdx >= domTuple.length) {
-    return null;
-  }
-  return domTuple[tupleIdx] ?? null;
+  return computeDomainMetricFromTuple(item, metricKey, domainId, AppState.meta);
 }
 
 /**
@@ -350,7 +361,7 @@ export function isEffectiveHideNpFw(filters) {
 
 /**
  * Trả về bản ghi chỉ số hiệu lực cho một dòng ở chế độ Gộp POS
- * (tráo sang nhánh `item.nf` nếu đang ẩn Np/FW và từ có thành phần thường).
+ * (bung nhánh mảng `item.nf` nếu đang ẩn Np/FW và từ có thành phần thường).
  * @param {object} item
  * @param {'split'|'merged'} mode
  * @param {boolean} hideNpFw
@@ -361,9 +372,22 @@ export function resolveRowView(item, mode, hideNpFw) {
     return item;
   }
   if (!item._noNfView) {
+    const nfObj = {};
+    if (Array.isArray(item.nf)) {
+      for (let i = 0; i < NF_TUPLE_KEYS.length; i += 1) {
+        nfObj[NF_TUPLE_KEYS[i]] = item.nf[i];
+      }
+      if (!nfObj.d || typeof nfObj.d !== 'object') {
+        nfObj.d = {};
+      }
+    } else if (typeof item.nf === 'object') {
+      Object.assign(nfObj, item.nf);
+    }
+
     item._noNfView = {
       ...item,
-      ...item.nf,
+      ...nfObj,
+      _domComputed: undefined,
     };
   }
   return item._noNfView;

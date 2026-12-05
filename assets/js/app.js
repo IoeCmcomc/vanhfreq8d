@@ -24,6 +24,7 @@ import {
   shouldHandleClientNavigation,
   syncUrlFromAppState,
 } from './router.js';
+import { hydrateWordProfile } from './metrics.js';
 import { filterAndRankLexicon } from './search_filter.js';
 import { renderLexiconTable } from './table_view.js';
 import { renderWordProfile } from './profile_view.js';
@@ -54,7 +55,11 @@ export async function ensureDatasetLoaded(mode) {
 
   const loadPromise = fetchJson(filename)
     .then((raw) => {
-      const hydrate = createRowHydrator(raw.columns, raw.domain_tuple_schema);
+      const hydrate = createRowHydrator(
+        raw.columns,
+        raw.domain_tuple_schema,
+        AppState.meta
+      );
       const rows = raw.rows.map((r) => hydrate(r));
       AppState.datasets[mode] = rows;
       return rows;
@@ -110,6 +115,7 @@ export async function loadWordProfileData(word, mode = 'split', posCode = null) 
     return posCode ? Boolean(splitMap[posCode]) : Object.keys(splitMap).length > 0;
   };
 
+  let activeShardData = shardData;
   let entry = shardData[lookupKey];
   if (!hasRequestedVariant(entry)) {
     const altKey = normalizeGeneralQuery(word);
@@ -119,6 +125,7 @@ export async function loadWordProfileData(word, mode = 'split', posCode = null) 
         altShard === shardName ? shardData : await fetchProfileShardCached(altShard);
       if (hasRequestedVariant(altData?.[altKey])) {
         entry = altData[altKey];
+        activeShardData = altData;
       }
     }
   }
@@ -131,15 +138,28 @@ export async function loadWordProfileData(word, mode = 'split', posCode = null) 
   const availableSplitPos = Object.keys(splitMap);
   const hasMerged = Boolean(entry.merged);
 
-  let profile = null;
+  let rawProfile = null;
   if (mode === 'merged') {
-    profile = entry.merged || null;
+    rawProfile = entry.merged || null;
+    if (rawProfile && typeof rawProfile === 'object' && rawProfile.$ref) {
+      const refKey = rawProfile.$ref;
+      const refShardName = getProfileShardName(refKey, numShards);
+      const refShardData =
+        refShardName === getProfileShardName(
+          activeShardData === shardData ? lookupKey : normalizeGeneralQuery(word),
+          numShards
+        )
+          ? activeShardData
+          : await fetchProfileShardCached(refShardName);
+      rawProfile = refShardData?.[refKey]?.merged || null;
+    }
   } else if (posCode && splitMap[posCode]) {
-    profile = splitMap[posCode];
+    rawProfile = splitMap[posCode];
   } else if (availableSplitPos.length > 0) {
-    profile = splitMap[availableSplitPos[0]];
+    rawProfile = splitMap[availableSplitPos[0]];
   }
 
+  const profile = hydrateWordProfile(rawProfile, AppState.meta);
   return { profile, availableSplitPos, hasMerged };
 }
 

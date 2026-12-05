@@ -72,20 +72,20 @@ function formatMergedMembersTitle(mm) {
 // 2. TIÊU ĐỀ CỘT & NỘI DUNG BẢNG TẦN SUẤT
 // ============================================================================
 
-function getActiveColumnKeys(domainId, mode) {
-  const scopePrefix = domainId === 0 ? 'global' : 'domain';
-  const modeSuffix = mode === 'merged' ? 'merged' : 'split';
-  return COLUMN_LAYOUTS[`${scopePrefix}_${modeSuffix}`];
-}
+// function getActiveColumnKeys(domainId, mode) {
+  // const scopePrefix = domainId === 0 ? 'global' : 'domain';
+  // const modeSuffix = mode === 'merged' ? 'merged' : 'split';
+  // return COLUMN_LAYOUTS[`${scopePrefix}_${modeSuffix}`];
+// }
 
-function buildSchemaLookup(meta) {
-  const map = new Map();
-  const list = meta?.metrics_schema || [];
-  for (let i = 0; i < list.length; i += 1) {
-    map.set(list[i].key, list[i]);
-  }
-  return map;
-}
+// function buildSchemaLookup(meta) {
+  // const map = new Map();
+  // const list = meta?.metrics_schema || [];
+  // for (let i = 0; i < list.length; i += 1) {
+    // map.set(list[i].key, list[i]);
+  // }
+  // return map;
+// }
 
 function getAlignClassFromSpec(colKey, spec) {
   if (colKey === 'cmp') return 'text-center';
@@ -187,11 +187,12 @@ function renderCellByKey(colKey, entry, filters, meta, schemaRegistry) {
       const compactHtml = renderCompactFlagCellHtml(item.fl, legendItems);
       return compactHtml
         ? `<td>${compactHtml}</td>`
-        : '<td><span class="text-body-tertiary">—</span></td>';
+        : '<td><span class="text-body-tertiary">–</span></td>';
     }
 
     case 'dom': {
-      const formatted = formatDominantDomain(item.dom, meta);
+      const domVal = getMetricValueForView(item, 'dom', domainId);
+      const formatted = formatDominantDomain(domVal, meta);
       return formatted === '—'
         ? '<td class="small"><span class="text-body-tertiary">—</span></td>'
         : `<td class="small">${escapeHtml(formatted)}</td>`;
@@ -235,6 +236,34 @@ function renderPagination(totalRows, currentPage, pageSize, onPageChange) {
   const infoEl = document.getElementById('pagination-info');
   if (infoEl) {
     infoEl.textContent = `Trang ${safePage.toLocaleString('vi-VN')} / ${totalPages.toLocaleString('vi-VN')}`;
+  }
+
+  const jumpForm = document.getElementById('page-jump-form');
+  const jumpInput = document.getElementById('page-jump-input');
+  if (jumpForm && jumpInput) {
+    if (totalPages <= 1) {
+      jumpForm.classList.add('d-none');
+      jumpForm.onsubmit = null;
+    } else {
+      jumpForm.classList.remove('d-none');
+      jumpInput.max = String(totalPages);
+      jumpInput.value = '';
+      jumpInput.placeholder = `1–${totalPages}`;
+
+      jumpForm.onsubmit = (e) => {
+        e.preventDefault();
+        const rawVal = Number(jumpInput.value);
+        if (!Number.isFinite(rawVal) || rawVal < 1) {
+          jumpInput.focus();
+          return;
+        }
+        const targetPage = Math.min(Math.max(1, Math.trunc(rawVal)), totalPages);
+        jumpInput.value = '';
+        if (targetPage !== safePage) {
+          onPageChange?.(targetPage);
+        }
+      };
+    }
   }
 
   const controlsEl = document.getElementById('pagination-controls');
@@ -311,7 +340,7 @@ function updateResultSummary(totalRows, startIdx, endIdx, filters, meta) {
   }
 
   if (filters.mode === 'merged' && filters.posFilter !== 'ALL') {
-    notes.push(`đang hiện số liệu gộp cả từ có chứa ${filters.posFilter} — chuyển sang Tách POS để xem riêng`);
+    notes.push(`đang hiện số liệu gộp cả từ có chứa ${filters.posFilter} – chuyển sang Tách POS để xem riêng`);
   }
 
   const noteStr = ` (${notes.join(' · ')})`;
