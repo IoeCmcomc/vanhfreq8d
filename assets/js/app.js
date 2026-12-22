@@ -24,6 +24,12 @@ import {
   shouldHandleClientNavigation,
   syncUrlFromAppState,
 } from './router.js';
+import {
+  fetchJson,
+  hideTopicBanner,
+  showTopicBannerError,
+  showTopicBannerLoading,
+} from './ui_utils.js';
 import { hydrateWordProfile } from './metrics.js';
 import { filterAndRankLexicon } from './search_filter.js';
 import { renderLexiconTable } from './table_view.js';
@@ -33,58 +39,167 @@ import { renderCompareView, renderAboutView } from './compare_view.js';
 // ============================================================================
 // 1. NẠP DỮ LIỆU JSON & BỘ NHỚ ĐỆM MẢNH HỒ SƠ
 // ============================================================================
+const MAIN_BANNER_IDS = Object.freeze({
+  bannerId: 'loading-banner',
+  msgId: 'loading-message',
+});
 
-async function fetchJson(url) {
-  const res = await fetch(url);
-  if (!res.ok) {
-    throw new Error(`Không thể tải ${url} (HTTP ${res.status})`);
+const _datasetLoaders = {
+  split: { headPromise: null, fullPromise: null, headRows: null },
+  merged: { headPromise: null, fullPromise: null, headRows: null },
+};
+
+function getIndexChunkUrls(mode) {
+  const configured = AppState.meta?.index_chunks?.[mode];
+  if (Array.isArray(configured) && configured.length >= 2) {
+    return { headUrl: configured[0], tailUrl: configured[1] };
   }
-  return res.json();
+  return {
+    headUrl: `data/lexicon_${mode}_head.json`,
+    tailUrl: `data/lexicon_${mode}_tail.json`,
+  };
+}
+
+function hydrateChunkPayload(raw) {
+  const hydrate = createRowHydrator(
+    raw.columns,
+    raw.domain_tuple_schema,
+    AppState.meta
+  );
+  return raw.rows.map((r) => hydrate(r));
+}
+
+function needsFullDataset(appState) {
+  const filters = appState?.filters;
+  if (!filters) return false;
+  if (
+    filters.query?.trim() ||
+    filters.domainId !== 0 ||
+    filters.posFilter !== 'ALL' ||
+    filters.flagFilter !== 'ALL' ||
+    filters.showStarred ||
+    !filters.hideNpFw ||
+    filters.sortKey !== 'u' ||
+    filters.sortDir !== 'desc'
+  ) {
+    return true;
+  }
+
+  const headLen = _datasetLoaders[filters.mode]?.headRows?.length ?? 2500;
+  const neededRows = (Number(appState.currentPage) || 1) * (Number(appState.pageSize) || 10);
+  return neededRows > headLen;
 }
 
 /**
- * Nạp dữ liệu bảng chỉ mục theo chế độ ('split' hoặc 'merged') và hydrate vào RAM.
+ * Nạp dữ liệu bảng chỉ mục theo chế độ ('split' hoặc 'merged'):
+ * - Mặc định (`requireFull = false`): trả về ngay mảnh `head` để hiển thị tức thì và tự tải ngầm `tail` sau đó.
+ * - Khi lọc/tìm kiếm/đổi sắp xếp/mở trang sâu (`requireFull = true`): chờ nạp đủ cả `head` + `tail`.
  * @param {'split'|'merged'} mode
+ * @param {{ requireFull?: boolean }} options
  * @returns {Promise<object[]>}
  */
-export async function ensureDatasetLoaded(mode) {
-  if (AppState.datasets[mode]) return AppState.datasets[mode];
+export async function ensureDatasetLoaded(mode, { requireFull = false } = {}) {
+  if (AppState.datasetStatus[mode] === 'full_ready' && Array.isArray(AppState.datasets[mode])) {
+    return AppState.datasets[mode];
+  }
 
-  const filename = mode === 'split' ? 'data/lexicon_split.json' : 'data/lexicon_merged.json';
-  showLoadingBanner(`Đang nạp bảng từ vựng (${mode === 'split' ? 'Tách POS' : 'Gộp POS'})...`);
+  const loader = _datasetLoaders[mode];
+  const { headUrl, tailUrl } = getIndexChunkUrls(mode);
+  const modeLabel = mode === 'split' ? 'Tách POS' : 'Gộp POS';
 
-  const loadPromise = fetchJson(filename)
-    .then((raw) => {
-      const hydrate = createRowHydrator(
-        raw.columns,
-        raw.domain_tuple_schema,
-        AppState.meta
+  if (!loader.headPromise) {
+    AppState.datasetStatus[mode] = 'head_loading';
+    showTopicBannerLoading(
+      `Đang nạp danh sách từ vựng phổ biến (${modeLabel})...`,
+      MAIN_BANNER_IDS
+    );
+
+    loader.headPromise = fetchJson(headUrl)
+      .then((rawHead) => {
+        const headRows = hydrateChunkPayload(rawHead);
+        loader.headRows = headRows;
+        if (AppState.datasetStatus[mode] !== 'full_ready') {
+          AppState.datasets[mode] = headRows;
+          AppState.datasetStatus[mode] = 'head_ready';
+        }
+        return headRows;
+      })
+      .catch((err) => {
+        loader.headPromise = null;
+        AppState.datasetStatus[mode] = 'empty';
+        throw new Error(`Không thể tải ${headUrl} (${err.message})`);
+      })
+      .finally(() => {
+        if (!requireFull) hideTopicBanner(MAIN_BANNER_IDS);
+      });
+  }
+
+  if (!loader.fullPromise) {
+    const fetchTail = () =>
+      fetchJson(tailUrl).catch((err) => {
+        throw new Error(`Không thể tải ${tailUrl} (${err.message})`);
+      });
+
+    // Nếu requireFull = true thì tải song song ngay; ngược lại chờ head tải xong mới tải ngầm tail
+    const startTailFetch = requireFull
+      ? Promise.all([loader.headPromise, fetchTail()])
+      : loader.headPromise.then(async (headRows) => [headRows, await fetchTail()]);
+
+    loader.fullPromise = startTailFetch
+      .then(([headRows, rawTail]) => {
+        const tailRows = hydrateChunkPayload(rawTail);
+        const combinedRows = headRows.concat(tailRows);
+        AppState.datasets[mode] = combinedRows;
+        AppState.datasetStatus[mode] = 'full_ready';
+
+        if (AppState.activeView === 'table' && AppState.filters.mode === mode) {
+          refreshLexiconTable(false, { replaceUrl: true });
+        }
+        return combinedRows;
+      })
+      .catch((err) => {
+        loader.fullPromise = null;
+        if (loader.headRows) {
+          AppState.datasetStatus[mode] = 'head_only';
+          if (AppState.activeView === 'table' && AppState.filters.mode === mode) {
+            renderLexiconTable(AppState, getTableCallbacks());
+          }
+        }
+        throw err;
+      })
+      .finally(() => {
+        hideTopicBanner(MAIN_BANNER_IDS);
+      });
+
+    // Tránh Unhandled Promise Rejection khi tải ngầm thất bại
+    loader.fullPromise.catch(() => {});
+  }
+
+  if (requireFull) {
+    if (AppState.datasetStatus[mode] !== 'full_ready') {
+      showTopicBannerLoading(
+        `Đang nạp đầy đủ bảng từ vựng (${modeLabel})...`,
+        MAIN_BANNER_IDS
       );
-      const rows = raw.rows.map((r) => hydrate(r));
-      AppState.datasets[mode] = rows;
-      return rows;
-    })
-    .catch((err) => {
-      delete AppState.datasets[mode];
-      throw err;
-    })
-    .finally(() => hideLoadingBanner());
+    }
+    return loader.fullPromise;
+  }
 
-  AppState.datasets[mode] = loadPromise;
-  return loadPromise;
+  return loader.headPromise;
 }
 
 async function fetchProfileShardCached(shardName) {
   let shardData = AppState.shardCache.get(shardName);
   if (!shardData) {
-    const promise = fetchJson(`data/profiles/${shardName}`)
+    const shardUrl = `data/profiles/${shardName}`;
+    const promise = fetchJson(shardUrl)
       .then((data) => {
         AppState.shardCache.set(shardName, data);
         return data;
       })
       .catch((err) => {
         AppState.shardCache.delete(shardName);
-        throw err;
+        throw new Error(`Không thể tải ${shardUrl} (${err.message})`);
       });
     AppState.shardCache.set(shardName, promise);
     shardData = await promise;
@@ -131,16 +246,57 @@ export async function loadWordProfileData(word, mode = 'split', posCode = null) 
   }
 
   if (!entry) {
-    return { profile: null, availableSplitPos: [], hasMerged: false };
+    return {
+      profile: null,
+      availableSplitPos: [],
+      splitPosWords: {},
+      hasMerged: false,
+      nonNfMergedWord: null,
+    };
   }
 
   const splitMap = entry.split || {};
   const availableSplitPos = Object.keys(splitMap);
-  const hasMerged = Boolean(entry.merged);
+  const splitPosWords = {};
+  for (let i = 0; i < availableSplitPos.length; i += 1) {
+    const pCode = availableSplitPos[i];
+    splitPosWords[pCode] = String(splitMap[pCode]?.w || word);
+  }
+  const hasMerged = Boolean(entry.merged || entry.merged_variants);
+
+  const pickMergedFromEntry = (targetEntry) => {
+    if (!targetEntry) return { raw: null, nonNfWord: null, variantWords: [] };
+    const variants = targetEntry.merged_variants || null;
+    let nonNfWord = null;
+    const variantWords = [];
+    if (variants) {
+      for (const [wKey, vObj] of Object.entries(variants)) {
+        if (wKey) variantWords.push(wKey);
+        if (!nonNfWord && vObj && vObj.only_nf !== 1) {
+          nonNfWord = wKey;
+        }
+      }
+      if (variants[word]) {
+        return { raw: variants[word], nonNfWord, variantWords };
+      }
+    }
+    const baseMerged = targetEntry.merged || null;
+    if (baseMerged && baseMerged.only_nf !== 1 && baseMerged.w) {
+      nonNfWord = String(baseMerged.w);
+    }
+    return { raw: baseMerged, nonNfWord, variantWords };
+  };
 
   let rawProfile = null;
+  let nonNfMergedWord = null;
+  let mergedVariantWords = [];
+
   if (mode === 'merged') {
-    rawProfile = entry.merged || null;
+    let picked = pickMergedFromEntry(entry);
+    rawProfile = picked.raw;
+    nonNfMergedWord = picked.nonNfWord;
+    mergedVariantWords = picked.variantWords;
+
     if (rawProfile && typeof rawProfile === 'object' && rawProfile.$ref) {
       const refKey = rawProfile.$ref;
       const refShardName = getProfileShardName(refKey, numShards);
@@ -151,16 +307,32 @@ export async function loadWordProfileData(word, mode = 'split', posCode = null) 
         )
           ? activeShardData
           : await fetchProfileShardCached(refShardName);
-      rawProfile = refShardData?.[refKey]?.merged || null;
+      picked = pickMergedFromEntry(refShardData?.[refKey]);
+      rawProfile = picked.raw;
+      nonNfMergedWord = picked.nonNfWord;
+      mergedVariantWords = picked.variantWords;
     }
   } else if (posCode && splitMap[posCode]) {
     rawProfile = splitMap[posCode];
+    const mPicked = pickMergedFromEntry(entry);
+    nonNfMergedWord = mPicked.nonNfWord;
+    mergedVariantWords = mPicked.variantWords;
   } else if (availableSplitPos.length > 0) {
     rawProfile = splitMap[availableSplitPos[0]];
+    const mPicked = pickMergedFromEntry(entry);
+    nonNfMergedWord = mPicked.nonNfWord;
+    mergedVariantWords = mPicked.variantWords;
   }
 
   const profile = hydrateWordProfile(rawProfile, AppState.meta);
-  return { profile, availableSplitPos, hasMerged };
+  return {
+    profile,
+    availableSplitPos,
+    splitPosWords,
+    hasMerged,
+    nonNfMergedWord,
+    mergedVariantWords,
+  };
 }
 
 // ============================================================================
@@ -168,7 +340,7 @@ export async function loadWordProfileData(word, mode = 'split', posCode = null) 
 // ============================================================================
 
 export function switchMainView(viewName, options = {}) {
-  hideLoadingBanner();
+  hideTopicBanner(MAIN_BANNER_IDS);
 
   if (viewName !== AppState.activeView) {
     AppState.previousView = AppState.activeView;
@@ -202,8 +374,6 @@ export function switchMainView(viewName, options = {}) {
       onRemoveCompare: removeFromCompare,
       onOpenProfile: openWordProfile,
     });
-  } else if (viewName === 'about') {
-    renderAboutView(AppState);
   }
 }
 
@@ -214,7 +384,11 @@ export function switchMainView(viewName, options = {}) {
  */
 export async function refreshLexiconTable(resetPage = true, options = {}) {
   const token = ++AppState.requestToken;
-  const rows = await ensureDatasetLoaded(AppState.filters.mode);
+  if (resetPage) {
+    AppState.currentPage = 1;
+  }
+  const requireFull = needsFullDataset(AppState);
+  const rows = await ensureDatasetLoaded(AppState.filters.mode, { requireFull });
   if (token !== AppState.requestToken) return;
 
   // Đặt lại cột sắp xếp về Điểm sử dụng (`u`) nếu cột hiện tại không khả dụng ở chế độ đang chọn
@@ -227,9 +401,6 @@ export async function refreshLexiconTable(resetPage = true, options = {}) {
   const visibleFlagsMask = (AppState.meta?.flag_legend || []).reduce((m, x) => m | x.flag_value, 0);
   AppState.rankedRows = filterAndRankLexicon(rows, { ...AppState.filters, visibleFlagsMask });
   updateActiveFilterBadge();
-  if (resetPage) {
-    AppState.currentPage = 1;
-  }
 
   renderLexiconTable(AppState, getTableCallbacks());
 
@@ -276,22 +447,52 @@ export async function openWordProfile(word, mode = 'split', posCode = null, opti
   syncUrlFromAppState(AppState, { replace: Boolean(options.replaceUrl) });
 
   const loadingEl = document.getElementById('profile-loading');
+  const noticeEl = document.getElementById('profile-notice');
   const contentEl = document.getElementById('profile-content');
-  loadingEl?.classList.remove('d-none');
+
+  noticeEl?.classList.add('d-none');
+  if (loadingEl) {
+    loadingEl.className = 'alert alert-light border';
+    loadingEl.innerHTML =
+      '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Đang tải dữ liệu chi tiết từ vựng...';
+  }
   contentEl?.classList.add('opacity-50');
 
   try {
     const bundle = await loadWordProfileData(word, mode, posCode);
+    const hideNpFw = Boolean(AppState.filters?.hideNpFw);
+    const effectiveProfile =
+      bundle.profile?.merge_pos && hideNpFw && bundle.profile?.merged_no_nf
+        ? bundle.profile.merged_no_nf
+        : bundle.profile;
+
+    if (effectiveProfile?.word) {
+      AppState.currentProfileTarget = {
+        word: effectiveProfile.word,
+        mode: effectiveProfile.merge_pos ? 'merged' : 'split',
+        pos: effectiveProfile.merge_pos ? null : effectiveProfile.pos_label,
+      };
+    }
+
+    loadingEl?.classList.add('d-none');
+    contentEl?.classList.remove('opacity-50');
     renderWordProfile(AppState, bundle, {
-      onSwitchProfileVariant: (nextMode, nextPos) => {
-        openWordProfile(word, nextMode, nextPos);
+      onSwitchProfileVariant: (nextMode, nextPos, targetWord = word) => {
+        openWordProfile(targetWord, nextMode, nextPos);
+      },
+      onToggleHideNpFw: (nextHideNpFw) => {
+        AppState.filters.hideNpFw = Boolean(nextHideNpFw);
+        const hideNpFwEl = document.getElementById('toggle-hide-np-fw');
+        if (hideNpFwEl) hideNpFwEl.checked = AppState.filters.hideNpFw;
+        AppState.rankedRows = [];
+        openWordProfile(word, mode, posCode, { replaceUrl: true });
       },
       onAddCompare: () => {
-        if (!bundle.profile) return;
+        if (!effectiveProfile) return;
         addToCompare({
-          word: bundle.profile.word,
-          mode: bundle.profile.merge_pos ? 'merged' : 'split',
-          pos: bundle.profile.merge_pos ? null : bundle.profile.pos_label,
+          word: effectiveProfile.word,
+          mode: effectiveProfile.merge_pos ? 'merged' : 'split',
+          pos: effectiveProfile.merge_pos ? null : effectiveProfile.pos_label,
         });
         syncNavCompareHref();
       },
@@ -299,9 +500,15 @@ export async function openWordProfile(word, mode = 'split', posCode = null, opti
         openWordProfile(partnerWord, 'split', partnerPos);
       },
     });
-    syncUrlFromAppState(AppState, { replace: true, profile: bundle.profile });
+    syncUrlFromAppState(AppState, { replace: true, profile: effectiveProfile });
   } catch (err) {
-    showErrorBanner(`Lỗi khi tải chi tiết từ "${word}": ${err.message}`);
+    loadingEl?.classList.add('d-none');
+    noticeEl?.classList.add('d-none');
+    contentEl?.classList.remove('opacity-50');
+    showTopicBannerError(
+      `Lỗi khi tải chi tiết từ "${word}": ${err.message}`,
+      MAIN_BANNER_IDS
+    );
   } finally {
     loadingEl?.classList.add('d-none');
     contentEl?.classList.remove('opacity-50');
@@ -356,15 +563,6 @@ export function toggleCompareItem(item) {
 // ============================================================================
 
 function populateControlsFromMeta(meta) {
-  // 1. Tóm tắt quy mô ngữ liệu trên thanh đầu trang
-  const headerSummary = document.getElementById('header-corpus-summary');
-  if (headerSummary && meta.corpus) {
-    const totalTok = Number(meta.corpus.global_tokens || 0).toLocaleString('vi-VN');
-    const totalDoc = Number(meta.corpus.global_docs || 0).toLocaleString('vi-VN');
-    const stdSplit = Number(meta.lexicon_counts?.split_standard || 0).toLocaleString('vi-VN');
-    headerSummary.textContent = `${totalDoc} tài liệu · ${totalTok} từ tố · ${stdSplit} mục từ chuẩn`;
-  }
-
   // 2. Danh mục miền ngữ liệu (cho Bảng chính & Biểu đồ năm trong Hồ sơ)
   const filterDomainEl = document.getElementById('filter-domain');
   const profYearlyDomainEl = document.getElementById('prof-yearly-domain-select');
@@ -425,7 +623,7 @@ function bindUIEvents() {
       if (targetView) switchMainView(targetView);
     });
   });
-
+  
   document.getElementById('brand-home')?.addEventListener('click', (e) => {
     if (!shouldHandleClientNavigation(e)) return;
     e.preventDefault();
@@ -498,7 +696,7 @@ function bindUIEvents() {
 
   // Số dòng mỗi trang
   document.getElementById('page-size-select')?.addEventListener('change', (e) => {
-    AppState.pageSize = Number(e.target.value) || 50;
+    AppState.pageSize = Number(e.target.value) || 10;
     AppState.currentPage = 1;
     renderLexiconTable(AppState, getTableCallbacks());
   });
@@ -511,7 +709,7 @@ function bindUIEvents() {
       posFilter: 'ALL',
       flagFilter: 'ALL',
       showStarred: false,
-      hideNpFw: false,
+      hideNpFw: true,
       query: '',
       matchMode: 'exact',
       sortKey: 'u',
@@ -530,7 +728,7 @@ function bindUIEvents() {
     const starEl = document.getElementById('toggle-starred');
     if (starEl) starEl.checked = false;
     const hideNpFwEl = document.getElementById('toggle-hide-np-fw');
-    if (hideNpFwEl) hideNpFwEl.checked = false;
+    if (hideNpFwEl) hideNpFwEl.checked = true;
 
     refreshLexiconTable(true);
   });
@@ -561,33 +759,10 @@ function updateActiveFilterBadge() {
   if (f.posFilter !== 'ALL') activeCount += 1;
   if (f.flagFilter !== 'ALL') activeCount += 1;
   if (f.showStarred) activeCount += 1;
-  if (f.hideNpFw) activeCount += 1;
+  if (!f.hideNpFw) activeCount += 1;
 
   badgeEl.textContent = String(activeCount);
   badgeEl.classList.toggle('d-none', activeCount === 0);
-}
-
-function showLoadingBanner(message) {
-  const banner = document.getElementById('loading-banner');
-  const msgEl = document.getElementById('loading-message');
-  if (banner) {
-    banner.className = 'alert alert-light border d-flex align-items-center gap-2 mt-3 mb-0';
-  }
-  if (msgEl) msgEl.textContent = message;
-}
-
-function hideLoadingBanner() {
-  const banner = document.getElementById('loading-banner');
-  banner?.classList.add('d-none');
-}
-
-function showErrorBanner(message) {
-  const banner = document.getElementById('loading-banner');
-  const msgEl = document.getElementById('loading-message');
-  if (banner) {
-    banner.className = 'alert alert-danger d-flex align-items-center gap-2 mt-3 mb-0';
-  }
-  if (msgEl) msgEl.textContent = message;
 }
 
 // ============================================================================
@@ -639,33 +814,62 @@ async function applyRouteToAppStateAndDom(route) {
     );
   } else if (route.view === 'compare') {
     switchMainView('compare', { replaceUrl: true });
-  } else if (route.view === 'about') {
-    switchMainView('about', { replaceUrl: true });
   } else {
     switchMainView('table', { skipUrlSync: true, skipTableLoad: true });
     await refreshLexiconTable(false, { replaceUrl: true });
+    if (route.scrollToAbout) {
+      document.getElementById('section-about-guide')?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }
+}
+
+async function loadExternalFooterFragment() {
+  const footerEl = document.getElementById('site-footer');
+  if (!footerEl || footerEl.getAttribute('data-footer-default') !== '1') {
+    return;
+  }
+  const src = footerEl.getAttribute('data-footer-src') || 'part/footer.html';
+  try {
+    const res = await fetch(src);
+    if (!res.ok) return;
+    const html = (await res.text()).trim();
+    if (html) {
+      footerEl.innerHTML = html;
+      footerEl.removeAttribute('data-footer-default');
+    }
+  } catch {
+    // Giữ nguyên chân trang mặc định nếu chưa có tệp mảnh bên ngoài
   }
 }
 
 async function initApp() {
+  loadExternalFooterFragment();
   bindUIEvents();
+  
   bindPopStateListener(async (route) => {
     await applyRouteToAppStateAndDom(route);
   });
 
   try {
-    showLoadingBanner('Đang nạp siêu dữ liệu và bảng chỉ mục từ vựng VanhFreq8D...');
-    AppState.meta = await fetchJson('data/meta.json');
+    showTopicBannerLoading(
+      'Đang nạp siêu dữ liệu và bảng chỉ mục từ vựng VanhFreq8D...',
+      MAIN_BANNER_IDS
+    );
+    AppState.meta = await fetchJson('data/meta.json').catch((err) => {
+      throw new Error(`Không thể tải data/meta.json (${err.message})`);
+    });
     AppState.schemaRegistry = buildSchemaRegistry(AppState.meta);
     populateControlsFromMeta(AppState.meta);
+    renderAboutView(AppState);
 
     const initialRoute = parseUrlRoute();
     await applyRouteToAppStateAndDom(initialRoute);
-    hideLoadingBanner();
+    hideTopicBanner(MAIN_BANNER_IDS);
   } catch (err) {
     console.error(err);
-    showErrorBanner(
-      `Không thể khởi tạo dữ liệu VanhFreq8D: ${err.message}. Hãy kiểm tra thư mục web/data/ hoặc chạy máy chủ HTTP tĩnh.`
+    showTopicBannerError(
+      `Không thể khởi tạo dữ liệu VanhFreq8D: ${err.message}. Hãy kiểm tra thư mục web/data/ hoặc chạy máy chủ HTTP tĩnh.`,
+      MAIN_BANNER_IDS
     );
   }
 }

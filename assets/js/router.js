@@ -12,7 +12,7 @@ import {
   makeProfileLookupKey,
 } from './common.js';
 
-const VALID_VIEWS = new Set(['table', 'profile', 'compare', 'about']);
+const VALID_VIEWS = new Set(['table', 'profile', 'compare']);
 const VALID_MODES = new Set(['split', 'merged']);
 const VALID_MATCH_MODES = new Set(['exact', 'starts', 'contains']);
 const VALID_SORT_DIRS = new Set(['asc', 'desc']);
@@ -23,13 +23,13 @@ const DEFAULT_TABLE_STATE = Object.freeze({
   posFilter: 'ALL',
   flagFilter: 'ALL',
   showStarred: false,
-  hideNpFw: false,
+  hideNpFw: true,
   query: '',
   matchMode: 'exact',
   sortKey: 'u',
   sortDir: 'desc',
   page: 1,
-  pageSize: 50,
+  pageSize: 10,
 });
 
 // ============================================================================
@@ -143,7 +143,7 @@ export function parseCompareItems(rawItems) {
  * @param {number} pageSize
  * @returns {string}
  */
-export function buildTableUrl(filters = {}, page = 1, pageSize = 50) {
+export function buildTableUrl(filters = {}, page = 1, pageSize = 10) {
   const params = new URLSearchParams();
 
   if (filters.mode === 'merged') params.set('m', 'merged');
@@ -158,7 +158,7 @@ export function buildTableUrl(filters = {}, page = 1, pageSize = 50) {
     params.set('fl', String(filters.flagFilter));
   }
   if (filters.showStarred) params.set('star', '1');
-  if (filters.hideNpFw) params.set('nonf', '1');
+  if (filters.hideNpFw === false) params.set('shownf', '1');
 
   const q = String(filters.query || '').trim();
   if (q) {
@@ -178,8 +178,8 @@ export function buildTableUrl(filters = {}, page = 1, pageSize = 50) {
   const safePage = Math.max(1, Number(page) || 1);
   if (safePage > 1) params.set('p', String(safePage));
 
-  const safePageSize = Number(pageSize) || 50;
-  if (safePageSize !== 50) params.set('ps', String(safePageSize));
+  const safePageSize = Number(pageSize) || 10;
+  if (safePageSize !== 10) params.set('ps', String(safePageSize));
 
   return formatRelativeUrl(params);
 }
@@ -227,11 +227,6 @@ export function buildCompareUrl(compareList = []) {
  * @returns {string}
  */
 export function buildViewUrl(viewName, appState = null) {
-  if (viewName === 'about') {
-    const params = new URLSearchParams();
-    params.set('v', 'about');
-    return formatRelativeUrl(params);
-  }
   if (viewName === 'compare') {
     return buildCompareUrl(appState?.compareList || []);
   }
@@ -242,7 +237,7 @@ export function buildViewUrl(viewName, appState = null) {
   return buildTableUrl(
     appState?.filters || DEFAULT_TABLE_STATE,
     appState?.currentPage || 1,
-    appState?.pageSize || 50
+    appState?.pageSize || 10
   );
 }
 
@@ -283,6 +278,8 @@ export function parseUrlRoute(searchString = window.location.search) {
   const params = new URLSearchParams(searchString || '');
 
   const rawView = (params.get('v') || 'table').trim().toLowerCase();
+  const scrollToAbout =
+    rawView === 'about' || window.location.hash === '#section-about-guide';
   let view = VALID_VIEWS.has(rawView) ? rawView : 'table';
 
   const rawMode = (params.get('m') || 'split').trim().toLowerCase();
@@ -294,7 +291,7 @@ export function parseUrlRoute(searchString = window.location.search) {
   const posFilter = (params.get('pos') || 'ALL').trim() || 'ALL';
   const flagFilter = (params.get('fl') || 'ALL').trim() || 'ALL';
   const showStarred = params.get('star') === '1';
-  const hideNpFw = params.get('nonf') === '1';
+  const hideNpFw = params.get('shownf') !== '1';
   const query = params.get('q') || '';
 
   const rawMatch = (params.get('mm') || 'exact').trim().toLowerCase();
@@ -309,7 +306,7 @@ export function parseUrlRoute(searchString = window.location.search) {
 
   const rawPageSize = Number(params.get('ps'));
   const allowedSizes = new Set([50, 100, 200, 500]);
-  const pageSize = allowedSizes.has(rawPageSize) ? rawPageSize : 50;
+  const pageSize = allowedSizes.has(rawPageSize) ? rawPageSize : 10;
 
   let profileTarget = null;
   if (view === 'profile') {
@@ -327,6 +324,7 @@ export function parseUrlRoute(searchString = window.location.search) {
 
   return {
     view,
+    scrollToAbout,
     profileTarget,
     compareItems,
     filters: {
@@ -499,11 +497,6 @@ export function updateSeoMetadata(appState, activeProfile = null) {
         'Công cụ đối chiếu trực quan chỉ số sử dụng, phân bố 8 miền và diễn biến theo năm của tối đa 8 từ vựng tiếng Việt.';
       canonicalUrl = `${origin}${buildCompareUrl([])}`;
     }
-  } else if (view === 'about') {
-    title = 'Ngữ liệu & Chú giải chỉ số thống kê | VanhFreq8D';
-    description =
-      'Thông tin quy mô hơn 24,7 triệu tài liệu (16,2 tỷ từ tố) trên 8 miền ngữ liệu tiếng Việt, hệ thống nhãn từ loại POS và công thức các chỉ số thống kê.';
-    canonicalUrl = `${origin}${buildViewUrl('about')}`;
   } else {
     // Khung 'table': gom canonical về trang gốc để tránh trùng lặp chỉ mục khi lọc/phân trang
     const { domainId, query } = appState.filters || {};

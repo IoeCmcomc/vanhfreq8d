@@ -14,33 +14,19 @@ import {
   buildProfileUrl,
   shouldHandleClientNavigation,
 } from './router.js';
+import {
+  destroyChart,
+  getSeriesColor,
+} from './ui_utils.js';
 
 let compareDomainChart = null;
 let compareYearlyChart = null;
 let aboutYearlyChart = null;
 let compareRenderToken = 0;
 
-// Bảng 8 màu mực in học thuật tương phản rõ ràng cho tối đa 8 mục từ đối chiếu
-const COMPARE_PALETTE = Object.freeze([
-  { border: '#1e3a5f', bg: 'rgba(30, 58, 95, 0.78)' },
-  { border: '#8b2635', bg: 'rgba(139, 38, 53, 0.78)' },
-  { border: '#2e6f40', bg: 'rgba(46, 111, 64, 0.78)' },
-  { border: '#b45309', bg: 'rgba(180, 83, 9, 0.78)' },
-  { border: '#5b3e96', bg: 'rgba(91, 62, 150, 0.78)' },
-  { border: '#0f766e', bg: 'rgba(15, 118, 110, 0.78)' },
-  { border: '#9f1239', bg: 'rgba(159, 18, 57, 0.78)' },
-  { border: '#475569', bg: 'rgba(71, 85, 105, 0.78)' },
-]);
-
 function destroyCompareCharts() {
-  if (compareDomainChart) {
-    compareDomainChart.destroy();
-    compareDomainChart = null;
-  }
-  if (compareYearlyChart) {
-    compareYearlyChart.destroy();
-    compareYearlyChart = null;
-  }
+  compareDomainChart = destroyChart(compareDomainChart);
+  compareYearlyChart = destroyChart(compareYearlyChart);
 }
 
 // ============================================================================
@@ -59,7 +45,7 @@ function renderPinnedChips(compareList, callbacks) {
 
   container.innerHTML = compareList
     .map((item, idx) => {
-      const color = COMPARE_PALETTE[idx % COMPARE_PALETTE.length].border;
+      const color = getSeriesColor(idx);
       const profileHref = buildProfileUrl(item.word, item.mode, item.pos);
       return `
         <span class="badge text-bg-light border d-inline-flex align-items-center gap-2 py-1 px-2 text-body fw-normal">
@@ -104,12 +90,13 @@ function renderCompareMetricsTable(entries, meta) {
 
   // Hàng tiêu đề: Tên các từ đang đối chiếu
   const headCells = entries.map((ent, idx) => {
-    const color = COMPARE_PALETTE[idx % COMPARE_PALETTE.length].border;
+    const color = getSeriesColor(idx);
+    const displayWord = ent.profile?.word || ent.item.word;
     return `
       <th class="text-end" style="min-width:130px;border-top:3px solid ${color};">
-        <div class="fw-bold">${escapeHtml(ent.item.word)}</div>
+        <div class="fw-bold">${escapeHtml(displayWord)}</div>
         <div class="small fw-normal text-body-secondary">
-          ${ent.item.mode === 'merged' ? 'Gộp POS' : escapeHtml(ent.item.pos || '—')}
+          ${ent.item.mode === 'merged' ? 'Gộp POS' : escapeHtml(ent.item.pos || '–')}
         </div>
       </th>`;
   });
@@ -139,7 +126,7 @@ function renderCompareMetricsTable(entries, meta) {
         return null;
       }
       if (spec.key === 'pos') {
-        return p.merge_pos ? '—' : p.pos_label;
+        return p.merge_pos ? '–' : p.pos_label;
       }
       if (spec.key === 'pos_list') {
         return p.merge_pos ? p.pos_list : p.pos_label;
@@ -196,7 +183,7 @@ function renderCompareDomainChart(entries, meta) {
   const labels = domains.map((d) => `${d.id}. ${d.name}`);
 
   const datasets = entries.map((ent, idx) => {
-    const palette = COMPARE_PALETTE[idx % COMPARE_PALETTE.length];
+    const borderColor = getSeriesColor(idx);
     const bd = ent.profile?.domain_breakdown || [];
     const byId = new Map(bd.map((row) => [Number(row.domain_id), Number(row.pmw || 0)]));
     const data = domains.map((d) => byId.get(Number(d.id)) ?? 0);
@@ -204,8 +191,8 @@ function renderCompareDomainChart(entries, meta) {
     return {
       label: ent.item.label,
       data,
-      backgroundColor: palette.bg,
-      borderColor: palette.border,
+      backgroundColor: getSeriesColor(idx, 0.78),
+      borderColor,
       borderWidth: 1,
       borderRadius: 2,
     };
@@ -258,7 +245,7 @@ function renderCompareYearlyChart(entries) {
   const labels = sortedYears.map(String);
 
   const datasets = entries.map((ent, idx) => {
-    const palette = COMPARE_PALETTE[idx % COMPARE_PALETTE.length];
+    const color = getSeriesColor(idx);
     const ts = ent.profile?.time_series_by_domain?.['0'] || { years: [], pmws: [] };
     const yearToPmw = new Map();
     (ts.years || []).forEach((yr, i) => {
@@ -270,8 +257,8 @@ function renderCompareYearlyChart(entries) {
     return {
       label: ent.item.label,
       data,
-      borderColor: palette.border,
-      backgroundColor: palette.border,
+      borderColor: color,
+      backgroundColor: color,
       borderWidth: 2,
       pointRadius: sortedYears.length > 45 ? 1.5 : 3,
       pointHoverRadius: 5,
@@ -443,7 +430,7 @@ function renderAboutDomainsTable(meta) {
 
   rows.push(`
     <tr class="table-light fw-bold">
-      <td>—</td>
+      <td>–</td>
       <td>Toàn bộ ngữ liệu (8 miền)</td>
       <td class="text-end num-col">${formatNumberVi(totalTok, 0)}</td>
       <td class="text-end num-col">${formatNumberVi(totalDocs, 0)}</td>
@@ -464,16 +451,13 @@ function renderAboutYearlyChart(meta) {
   );
   const thinThreshold = Number(corpus.thin_year_token_threshold || 20000000);
 
-  if (aboutYearlyChart) {
-    aboutYearlyChart.destroy();
-    aboutYearlyChart = null;
-  }
+  aboutYearlyChart = destroyChart(aboutYearlyChart);
 
   const labels = yearly.map((y) => String(y.year));
   const tokens = yearly.map((y) => Number(y.tokens || 0));
-  const bgColors = yearly.map((y) =>
-    y.is_thin ? 'rgba(108, 117, 125, 0.45)' : 'rgba(30, 58, 95, 0.8)'
-  );
+  const thinBarColor = getSeriesColor(36, 0.45);
+  const normalBarColor = getSeriesColor(0, 0.8);
+  const bgColors = yearly.map((y) => (y.is_thin ? thinBarColor : normalBarColor));
 
   aboutYearlyChart = new Chart(canvas, {
     type: 'bar',

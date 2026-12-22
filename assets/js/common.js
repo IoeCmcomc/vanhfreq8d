@@ -15,6 +15,10 @@ import {
   computeDomainMetricFromTuple,
   computeGlobalDerivedMetric,
 } from './metrics.js';
+import {
+  escapeHtml,
+  formatNumberVi,
+} from './ui_utils.js';
 
 export const MAX_COMPARE_ITEMS = 8;
 export const DEFAULT_NUM_SHARDS = 256;
@@ -30,6 +34,10 @@ export const AppState = {
     split: null,
     merged: null,
   },
+  datasetStatus: {
+    split: 'empty', // 'empty' | 'head_loading' | 'head_ready' | 'full_loading' | 'full_ready'
+    merged: 'empty',
+  },
   shardCache: new Map(), // shardName -> Promise<object> | object
 
   activeView: 'table', // 'table' | 'profile' | 'compare' | 'about'
@@ -41,7 +49,7 @@ export const AppState = {
     posFilter: 'ALL',
     flagFilter: 'ALL',
     showStarred: false,
-    hideNpFw: false,
+    hideNpFw: true,
     query: '',
     matchMode: 'exact',
     sortKey: 'u',
@@ -51,7 +59,7 @@ export const AppState = {
   requestToken: 0,
   rankedRows: [],
   currentPage: 1,
-  pageSize: 50,
+  pageSize: 10,
 
   currentProfileTarget: null, // { word, mode: 'split'|'merged', pos: string|null }
   compareList: [], // [{ id, word, mode, pos, label }]
@@ -186,7 +194,7 @@ export function normalizeGeneralQuery(text) {
 // ============================================================================
 
 const DEFAULT_DOMAIN_TUPLE_SCHEMA = Object.freeze(['f', 'jd', 'dc']);
-const NF_TUPLE_KEYS = Object.freeze(['f', 'pb', 'dd', 'jd', 'u', 'p', 'mm', 'd']);
+const NF_TUPLE_KEYS = Object.freeze(['f', 'pb', 'dd', 'jd', 'u', 'p', 'mm', 'd', 'w', 'fl']);
 const FALLBACK_SHORT_KEY = Object.freeze({
   rank: 'rank',
   word: 'w',
@@ -318,7 +326,7 @@ export function createRowHydrator(
 
     const word = String(obj.w ?? '');
     obj.w = word;
-    obj.p = String(obj.p ?? '—');
+    obj.p = String(obj.p ?? '–');
     obj._npKey = makeProfileLookupKey(word);
     obj._genKey = normalizeGeneralQuery(word);
     return obj;
@@ -375,7 +383,9 @@ export function resolveRowView(item, mode, hideNpFw) {
     const nfObj = {};
     if (Array.isArray(item.nf)) {
       for (let i = 0; i < NF_TUPLE_KEYS.length; i += 1) {
-        nfObj[NF_TUPLE_KEYS[i]] = item.nf[i];
+        if (item.nf[i] !== undefined) {
+          nfObj[NF_TUPLE_KEYS[i]] = item.nf[i];
+        }
       }
       if (!nfObj.d || typeof nfObj.d !== 'object') {
         nfObj.d = {};
@@ -384,9 +394,13 @@ export function resolveRowView(item, mode, hideNpFw) {
       Object.assign(nfObj, item.nf);
     }
 
+    const resolvedWord = String(nfObj.w ?? item.w ?? '');
     item._noNfView = {
       ...item,
       ...nfObj,
+      w: resolvedWord,
+      _npKey: makeProfileLookupKey(resolvedWord),
+      _genKey: normalizeGeneralQuery(resolvedWord),
       _domComputed: undefined,
     };
   }
@@ -421,28 +435,11 @@ export function formatPosTooltip(posCode, meta) {
 // 4. TIỆN ÍCH ĐỊNH DẠNG HIỂN THỊ & AN TOÀN HTML
 // ============================================================================
 
-export function escapeHtml(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&' + 'amp;')
-    .replace(/</g, '&' + 'lt;')
-    .replace(/>/g, '&' + 'gt;')
-    .replace(/"/g, '&' + 'quot;')
-    .replace(/'/g, '&' + '#39;');
-}
-
-export function formatNumberVi(val, decimals = 0) {
-  if (val === null || val === undefined || Number.isNaN(Number(val))) {
-    return '—';
-  }
-  return Number(val).toLocaleString('vi-VN', {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  });
-}
+export { escapeHtml, formatNumberVi };
 
 export function formatDominantDomain(domVal, meta) {
   if (domVal === null || domVal === undefined || domVal === '') {
-    return '—';
+    return '–';
   }
   if (typeof domVal === 'number') {
     const domObj = (meta?.domains || []).find((d) => Number(d.id) === domVal);
@@ -460,7 +457,7 @@ export function formatDominantDomain(domVal, meta) {
  */
 export function formatMetricBySpec(rawVal, spec, meta) {
   if (rawVal === null || rawVal === undefined || rawVal === '') {
-    return '—';
+    return '–';
   }
   const fmt = spec?.format_type || 'string';
   switch (fmt) {

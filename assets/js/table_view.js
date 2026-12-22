@@ -21,6 +21,8 @@ import {
   shouldHandleClientNavigation,
 } from './router.js';
 
+import { renderPagination } from './ui_utils.js';
+
 let activeFlagPopovers = [];
 let popoverOutsideHandlerBound = false;
 
@@ -193,8 +195,8 @@ function renderCellByKey(colKey, entry, filters, meta, schemaRegistry) {
     case 'dom': {
       const domVal = getMetricValueForView(item, 'dom', domainId);
       const formatted = formatDominantDomain(domVal, meta);
-      return formatted === '—'
-        ? '<td class="small"><span class="text-body-tertiary">—</span></td>'
+      return formatted === '–'
+        ? '<td class="small"><span class="text-body-tertiary">–</span></td>'
         : `<td class="small">${escapeHtml(formatted)}</td>`;
     }
 
@@ -211,116 +213,19 @@ function renderCellByKey(colKey, entry, filters, meta, schemaRegistry) {
 // ============================================================================
 // 3. PHÂN TRANG & TÓM TẮT KẾT QUẢ
 // ============================================================================
-
-function buildPageWindow(currentPage, totalPages) {
-  if (totalPages <= 7) {
-    return Array.from({ length: totalPages }, (_, i) => i + 1);
-  }
-  const pages = new Set([1, totalPages, currentPage - 1, currentPage, currentPage + 1]);
-  const sorted = [...pages].filter((p) => p >= 1 && p <= totalPages).sort((a, b) => a - b);
-
-  const result = [];
-  for (let i = 0; i < sorted.length; i += 1) {
-    if (i > 0 && sorted[i] - sorted[i - 1] > 1) {
-      result.push('...');
-    }
-    result.push(sorted[i]);
-  }
-  return result;
-}
-
-function renderPagination(totalRows, currentPage, pageSize, onPageChange) {
-  const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
-  const safePage = Math.min(Math.max(1, currentPage), totalPages);
-
-  const infoEl = document.getElementById('pagination-info');
-  if (infoEl) {
-    infoEl.textContent = `Trang ${safePage.toLocaleString('vi-VN')} / ${totalPages.toLocaleString('vi-VN')}`;
-  }
-
-  const jumpForm = document.getElementById('page-jump-form');
-  const jumpInput = document.getElementById('page-jump-input');
-  if (jumpForm && jumpInput) {
-    if (totalPages <= 1) {
-      jumpForm.classList.add('d-none');
-      jumpForm.onsubmit = null;
-    } else {
-      jumpForm.classList.remove('d-none');
-      jumpInput.max = String(totalPages);
-      jumpInput.value = '';
-      jumpInput.placeholder = `1–${totalPages}`;
-
-      jumpForm.onsubmit = (e) => {
-        e.preventDefault();
-        const rawVal = Number(jumpInput.value);
-        if (!Number.isFinite(rawVal) || rawVal < 1) {
-          jumpInput.focus();
-          return;
-        }
-        const targetPage = Math.min(Math.max(1, Math.trunc(rawVal)), totalPages);
-        jumpInput.value = '';
-        if (targetPage !== safePage) {
-          onPageChange?.(targetPage);
-        }
-      };
-    }
-  }
-
-  const controlsEl = document.getElementById('pagination-controls');
-  if (!controlsEl) return;
-
-  if (totalPages <= 1) {
-    controlsEl.innerHTML = '';
-    return;
-  }
-
-  const windowItems = buildPageWindow(safePage, totalPages);
-  const itemsHtml = [];
-
-  itemsHtml.push(`
-    <li class="page-item ${safePage === 1 ? 'disabled' : ''}">
-      <button class="page-link" type="button" data-page="${safePage - 1}" aria-label="Trang trước">«</button>
-    </li>
-  `);
-
-  for (let i = 0; i < windowItems.length; i += 1) {
-    const token = windowItems[i];
-    if (token === '...') {
-      itemsHtml.push('<li class="page-item disabled"><span class="page-link">…</span></li>');
-    } else {
-      const activeCls = token === safePage ? 'active' : '';
-      itemsHtml.push(`
-        <li class="page-item ${activeCls}">
-          <button class="page-link" type="button" data-page="${token}">${token}</button>
-        </li>
-      `);
-    }
-  }
-
-  itemsHtml.push(`
-    <li class="page-item ${safePage === totalPages ? 'disabled' : ''}">
-      <button class="page-link" type="button" data-page="${safePage + 1}" aria-label="Trang sau">»</button>
-    </li>
-  `);
-
-  controlsEl.innerHTML = itemsHtml.join('');
-
-  controlsEl.querySelectorAll('button.page-link[data-page]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const targetPage = Number(btn.getAttribute('data-page'));
-      if (targetPage >= 1 && targetPage <= totalPages && targetPage !== safePage) {
-        onPageChange?.(targetPage);
-      }
-    });
-  });
-}
-
-function updateResultSummary(totalRows, startIdx, endIdx, filters, meta) {
+function updateResultSummary(totalRows, startIdx, endIdx, filters, meta, datasetStatus) {
   const summaryEl = document.getElementById('table-result-summary');
   if (!summaryEl) return;
 
   const modeLabel = filters.mode === 'split' ? 'Tách POS' : 'Gộp POS';
   const notes = [modeLabel];
+  const status = datasetStatus?.[filters.mode];
+
+  if (status === 'head_loading' || status === 'head_ready' || status === 'full_loading') {
+    notes.push('đang tải đầy đủ...');
+  } else if (status === 'head_only') {
+    notes.push('chỉ hiển thị danh sách phổ biến do lỗi tải phần còn lại');
+  }
 
   const starredTotal =
     filters.mode === 'split'
@@ -385,8 +290,13 @@ export function renderLexiconTable(appState, callbacks = {}) {
   const endIdx = Math.min(startIdx + pageSize, totalRows);
   const pageEntries = rankedRows.slice(startIdx, endIdx);
 
-  updateResultSummary(totalRows, startIdx, endIdx, filters, meta);
-  renderPagination(totalRows, safePage, pageSize, callbacks.onPageChange);
+  updateResultSummary(totalRows, startIdx, endIdx, filters, meta, appState.datasetStatus);
+  renderPagination({
+    totalItems: totalRows,
+    currentPage: safePage,
+    pageSize,
+    onPageChange: callbacks.onPageChange,
+  });
 
   // 3. Dựng thân bảng
   disposeFlagPopovers();

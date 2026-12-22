@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thống kê biến thể vị trí đặt dấu thanh – VanhFreq8D</title>
+  <meta name="description" content="Thống kê và phân tích biến thể vị trí đặt dấu thanh (kiểu cũ và kiểu mới) trong từ vựng tiếng Việt 8 miền VanhFreq8D." />
+  <link crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" integrity="sha256-nKrJd6CvDCIpq9OX7uM0WJnEAg2ioaC3EcHMVD/jcZ0=" rel="stylesheet"/>
+  <link crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css" integrity="sha256-ecmcGh4Ok3+AilgWVyi37QCADwLvXvz80Q3+cUZOZ10=" rel="stylesheet"/>
+  <link href="../../assets/css/vanhfreq8d.css" rel="stylesheet">
+<script async="" copy-to="all" src="https://www.googletagmanager.com/gtm.js?id=G-0SBJVQ9F88"></script>
+<script copy-to="all">
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
+</link>
+  <style>
+    .ortho-bar-wrap {
+          width: 140px;
+          height: 12px;
+          background-color: var(--bs-secondary-bg);
+          border-radius: 999px;
+          overflow: hidden;
+          display: inline-flex;
+          vertical-align: middle;
+        }
+        .ortho-bar-a {
+          background-color: #0d6efd;
+          height: 100%;
+        }
+        .ortho-bar-b {
+          background-color: #f59e0b;
+          height: 100%;
+        }
+        .chart-box-xs {
+          position: relative;
+          height: 135px;
+          width: 100%;
+        }
+  </style>
+</head>
+<body class="bg-body-tertiary d-flex flex-column min-vh-100">
+
+  <header class="navbar navbar-expand-lg bg-body border-bottom sticky-top" id="site-header">
+<div class="container-fluid px-3 px-lg-4">
+<a class="navbar-brand fw-semibold d-flex align-items-center gap-2" href="../../" id="brand-home">
+<span>VanhFreq8D</span>
+</a>
+<button aria-controls="mainNavbar" aria-expanded="false" aria-label="Mở trình đơn" class="navbar-toggler" data-bs-target="#mainNavbar" data-bs-toggle="collapse" type="button">
+<span class="navbar-toggler-icon"></span>
+</button>
+<div class="collapse navbar-collapse" id="mainNavbar">
+<ul class="nav nav-pills me-auto my-2 my-lg-0 gap-1 align-items-lg-center" id="main-nav-tabs">
+<li class="nav-item">
+<a class="nav-link" data-view="table" href="../../" id="nav-tab-table">
+<i class="bi bi-table me-1"></i>Bảng tần suất
+            </a>
+</li>
+<li class="nav-item">
+<a class="nav-link" data-view="compare" href="../../?v=compare" id="nav-tab-compare">
+<i class="bi bi-columns-gap me-1"></i>So sánh từ
+              
+</a>
+</li>
+<!-- Nhóm bảng chọn mở rộng cho các trang chuyên đề & công cụ sau này -->
+<li class="nav-item dropdown" id="nav-group-topics">
+<a aria-expanded="false" class="nav-link dropdown-toggle active" data-bs-toggle="dropdown" href="#" role="button">
+<i class="bi bi-journal-text me-1"></i>Chuyên đề
+            </a>
+<ul class="dropdown-menu" id="nav-topics-menu">
+<li>
+<a class="dropdown-item" href="../thong-ke-bien-the-i-y/">
+                  Thống kê biến thể i/y
+                </a>
+</li>
+<li>
+<a class="dropdown-item active" href="../thong-ke-bien-the-thanh-dieu/">
+                  Thống kê biến thể thanh điệu
+                </a>
+</li>
+<li>
+<a class="dropdown-item" href="../thong-ke-ket-hop-loai-tu/">
+                  Thống kê kết hợp loại từ
+                </a>
+</li>
+<li>
+<a class="dropdown-item" href="../xu-huong-tu-vung-theo-nam/">
+                  Xu hướng từ vựng theo năm
+                </a>
+</li>
+</ul>
+</li>
+<li class="nav-item dropdown" id="nav-group-tools">
+<a aria-expanded="false" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" href="#" role="button">
+<i class="bi bi-tools me-1"></i>Công cụ
+            </a>
+<ul class="dropdown-menu" id="nav-tools-menu">
+<li>
+<a class="dropdown-item" href="../../cong-cu/phan-tich-tu-vung-trong-van-ban">
+                  Phân tích từ vựng trong văn bản
+                </a>
+</li>
+<li>
+<a class="dropdown-item" href="../../cong-cu/kiem-tra-von-tu-vung">
+                  Kiểm tra vốn từ vựng
+                </a>
+</li>
+</ul>
+</li>
+</ul>
+</div>
+</div>
+</header>
+
+  <div class="container-fluid px-3 px-lg-4" id="topic-alert-container">
+    <div class="alert alert-light border d-flex align-items-center gap-2 mt-3 mb-0" id="topic-loading-banner" role="status">
+      <div class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></div>
+      <span id="topic-loading-msg">Đang nạp dữ liệu thống kê biến thể vị trí đặt dấu thanh...</span>
+    </div>
+  </div>
+
+  <main class="container-fluid px-3 px-lg-4 py-3 flex-grow-1">
+    <!-- Giới thiệu & quy ước diễn giải số liệu -->
+    <div class="card mb-3">
+      <div class="card-body py-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+          <div>
+            <h1 class="h4 fw-bold mb-1">Thống kê biến thể vị trí đặt dấu thanh (kiểu cũ / kiểu mới) trong VanhFreq8D</h1>
+            <p class="small text-body-secondary mb-0">
+              Phân tích tần suất kiểu đặt dấu thanh cũ (<code>òa</code>, <code>ỏe</code>, <code>úy</code>) và kiểu mới (<code>oà</code>, <code>oẻ</code>, <code>uý</code>) trên tập từ vựng thường và danh từ riêng (<code>Np</code>).
+            </p>
+          </div>
+          <span class="badge text-bg-light border small" id="meta-generated-at"></span>
+        </div>
+
+        <div class="alert alert-info py-2 px-3 small mb-0">
+          <strong>Lưu ý đọc số liệu:</strong>
+          <ul class="mb-0 ps-3">
+            <li><strong>Chuẩn hóa từ điển lõi:</strong> Cả từ thường lẫn danh từ riêng (<code>Np</code>) trong cache từ điển lõi (<code>temp_global_lexicon_rank</code>) đều đã chuẩn hóa vị trí đặt dấu thanh theo kiểu mới nên toàn bộ số liệu biến thể phản ánh <strong>tổng toàn ngữ liệu</strong> từ <code>temp_entity_surfaces</code> (không tách riêng miền hay năm cho từng kiểu đặt dấu).</li>
+            <li><strong>Phạm vi vần xét biến thể:</strong> Gồm các âm tiết mang thanh có dấu thuộc vần mở <code>oa</code>, <code>oe</code>, <code>uy</code> (không tính phụ âm đầu <code>qu</code>).</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5 Thẻ số liệu tổng quan -->
+    <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-2 mb-3" id="kpi-cards-row"></div>
+
+    <!-- Nhóm 2 biểu đồ chung (Có tùy chọn Từ thường / Np / Cả hai) -->
+    <div class="card mb-3">
+      <div class="card-header bg-body py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="fw-semibold small">Phân bố ngữ âm & tổ hợp mẫu đặt dấu thanh (kiểu cũ / kiểu mới)</span>
+        <div class="btn-group btn-group-sm" role="group" aria-label="Chọn nhánh từ vựng cho biểu đồ">
+          <input type="radio" class="btn-check" name="chart-branch" id="branch-common" value="common" checked />
+          <label class="btn btn-outline-primary" for="branch-common">Từ thường</label>
+
+          <input type="radio" class="btn-check" name="chart-branch" id="branch-np" value="np" />
+          <label class="btn btn-outline-primary" for="branch-np">Danh từ riêng Np</label>
+
+          <input type="radio" class="btn-check" name="chart-branch" id="branch-both" value="both" />
+          <label class="btn btn-outline-primary" for="branch-both">Cả hai</label>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-12 col-lg-7">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+              <span class="small fw-semibold">
+                Phân bố tần suất kiểu cũ và kiểu mới theo vần (chuẩn hóa theo √f)
+              </span>
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <div class="form-check form-switch mb-0">
+                  <input class="form-check-input" type="checkbox" role="switch" id="rime-by-tone" />
+                  <label class="form-check-label small" for="rime-by-tone">Theo thanh điệu</label>
+                </div>
+                <div class="btn-group btn-group-sm d-none" id="hemi-scale-group" role="group" aria-label="Chuẩn hóa bán cầu">
+                  <input type="radio" class="btn-check" name="hemi-scale" id="hemi-scale-global" value="global" checked />
+                  <label class="btn btn-outline-secondary py-0 px-2" for="hemi-scale-global" title="Bán kính tỷ lệ với căn bậc hai tần suất">√f</label>
+
+                  <input type="radio" class="btn-check" name="hemi-scale" id="hemi-scale-cell" value="cell" />
+                  <label class="btn btn-outline-secondary py-0 px-2" for="hemi-scale-cell" title="Chuẩn hóa tỷ lệ tại từng giao điểm">Tỷ lệ ô</label>
+                </div>
+              </div>
+            </div>
+            <div class="chart-box-md">
+              <canvas id="chart-rime-bubble"></canvas>
+            </div>
+          </div>
+
+          <div class="col-12 col-lg-5">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+              <span class="small fw-semibold">
+                Tỷ trọng các tổ hợp mẫu đặt dấu thanh (tối đa 36 dạng)
+              </span>
+              <div class="btn-group btn-group-sm" role="group" aria-label="Chế độ lọc mẫu chữ">
+                <input type="radio" class="btn-check" name="pattern-mode" id="pat-mode-with-o" value="with_o" checked />
+                <label class="btn btn-outline-secondary py-0 px-2" for="pat-mode-with-o" title="Giữ cả các chữ không biến đổi dấu thanh (ký hiệu o)">Có o</label>
+
+                <input type="radio" class="btn-check" name="pattern-mode" id="pat-mode-no-o" value="no_o" />
+                <label class="btn btn-outline-secondary py-0 px-2" for="pat-mode-no-o" title="Chỉ xét mục từ mà mọi chữ đều mang biến thể dấu thanh">Không có o</label>
+
+                <input type="radio" class="btn-check" name="pattern-mode" id="pat-mode-adj" value="adjacent" />
+                <label class="btn btn-outline-secondary py-0 px-2" for="pat-mode-adj" title="Bỏ chữ o ở hai đầu, giữ chuỗi chữ biến đổi đứng liền nhau">Liền kề</label>
+              </div>
+            </div>
+            <div class="small text-body-secondary mb-1" id="pattern-mode-note"></div>
+            <div class="chart-box-xs mb-2">
+              <canvas id="chart-pattern-stack"></canvas>
+            </div>
+            <div class="small text-body-secondary border rounded p-2 bg-body-tertiary" id="pattern-legend-box" style="max-height: 110px; overflow-y: auto;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Thanh điều khiển lọc & Bảng liệt kê từ -->
+    <div class="card mb-2">
+      <div class="card-body py-2 px-3">
+        <div class="row g-2 align-items-end">
+          <div class="col-12 col-md-3">
+            <label class="form-label small mb-1" for="filter-group">Nhóm từ vựng</label>
+            <select class="form-select form-select-sm" id="filter-group">
+              <option value="common" selected>Từ thường (Số liệu biến thể toàn ngữ liệu)</option>
+              <option value="np">Danh từ riêng Np (Đã gộp hoa/thường)</option>
+            </select>
+          </div>
+
+          <div class="col-12 col-md-3">
+            <label class="form-label small mb-1" for="filter-search">Tìm kiếm từ</label>
+            <input type="search" class="form-control form-control-sm" id="filter-search"
+                   placeholder="VD: hòa, thủy, khỏe, quý..." autocomplete="off" />
+          </div>
+
+          <div class="col-6 col-md-2">
+            <label class="form-label small mb-1" for="filter-rime">Nhóm vần</label>
+            <select class="form-select form-select-sm" id="filter-rime">
+              <option value="ALL" selected>Tất cả nhóm vần</option>
+            </select>
+          </div>
+
+          <div class="col-6 col-md-2">
+            <label class="form-label small mb-1" for="filter-band">Vùng phổ cũ / mới</label>
+            <select class="form-select form-select-sm" id="filter-band">
+              <option value="ALL" selected>Toàn phổ</option>
+              <option value="pure_old">Thuần kiểu cũ (score_new ≤ 0,01)</option>
+              <option value="lean_old">Nghiêng kiểu cũ (0,01 – 0,35)</option>
+              <option value="contested">Cạnh tranh (0,35 – 0,65)</option>
+              <option value="lean_new">Nghiêng kiểu mới (0,65 – 0,99)</option>
+              <option value="pure_new">Thuần kiểu mới (score_new ≥ 0,99)</option>
+            </select>
+          </div>
+
+          <div class="col-12 col-md-2">
+            <label class="form-label small mb-1" for="filter-sort">Sắp xếp theo</label>
+            <select class="form-select form-select-sm" id="filter-sort">
+              <option value="score_new_asc" selected>Thang cũ → mới (score_new tăng)</option>
+              <option value="score_new_desc">Thang mới → cũ (score_new giảm)</option>
+              <option value="usage_desc">Điểm sử dụng giảm dần</option>
+              <option value="consistency_asc">Độ nhất quán tăng (cạnh tranh nhất)</option>
+              <option value="raw_desc">Tổng tần suất giảm dần</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 small">
+      <div id="table-summary-text" class="text-body-secondary">Hiển thị 0 mục từ</div>
+      <div class="d-flex align-items-center gap-2">
+        <label for="page-size-select" class="text-body-secondary mb-0">Số dòng:</label>
+        <select class="form-select form-select-sm w-auto" id="page-size-select">
+          <option value="25">25</option>
+          <option value="50" selected>50</option>
+          <option value="100">100</option>
+          <option value="250">250</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="table-responsive table-scroll-wrap">
+        <table class="table table-striped table-hover align-middle mb-0 small" id="tone-table">
+          <thead class="sticky-top">
+            <tr>
+              <th class="text-end">#</th>
+              <th>Từ vựng</th>
+              <th>Cặp cũ / mới</th>
+              <th>Từ loại</th>
+              <th>Tỷ lệ (Xanh: cũ | Cam: mới)</th>
+              <th class="text-end">score_new</th>
+              <th class="text-end">Độ nhất quán</th>
+              <th class="text-end">Tổng TS</th>
+              <th class="text-end">Điểm SD</th>
+              <th>Biến thể bề mặt toàn ngữ liệu</th>
+            </tr>
+          </thead>
+          <tbody class="table-group-divider" id="tone-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="card-footer bg-body d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+        <div class="small text-body-secondary" id="pagination-info">Trang 1 / 1</div>
+        <nav aria-label="Phân trang bảng biến thể thanh điệu">
+          <ul class="pagination pagination-sm mb-0" id="pagination-controls"></ul>
+        </nav>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer bg-body border-top mt-auto py-3 text-body-secondary" id="site-footer"><div class="container-fluid px-3 px-lg-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+<span><strong>VanhFreq8D</strong> – Từ điển tần suất tiếng Việt 8 miền</span>
+<span>test</span>
+</div></footer>
+
+  <script crossorigin="anonymous" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
+  <script crossorigin="anonymous" integrity="sha256-qnKBpGsr7nLVfYf3EP99TghbbERoGw63lVbdJRPJbqg=" src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
+  <script type="module" src="./tone_style_topic.js"></script>
+
+</body>
+</html>

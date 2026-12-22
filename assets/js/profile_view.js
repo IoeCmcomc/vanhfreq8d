@@ -17,6 +17,13 @@ import {
   shouldHandleClientNavigation,
 } from './router.js';
 
+import {
+  destroyChart,
+  getSeriesColor,
+  hexToRgba,
+  wilsonBandPlugin,
+} from './ui_utils.js';
+
 let domainChartInstance = null;
 let yearlyChartInstance = null;
 
@@ -24,32 +31,51 @@ let yearlyChartInstance = null;
 // 2. PHẦN ĐẦU MỤC, CHUYỂN ĐỔI POS & LƯỚI CHỈ SỐ CỐT LÕI
 // ============================================================================
 
-function renderPosSwitcher(bundle, profile, callbacks) {
+function renderPosSwitcher(bundle, profile, hideNpFw, callbacks) {
   const container = document.getElementById('profile-pos-switcher');
   if (!container) return;
 
-  const { availableSplitPos = [], hasMerged = false } = bundle;
+  const {
+    availableSplitPos = [],
+    splitPosWords = {},
+    hasMerged = false,
+    profile: rawProfile = null,
+  } = bundle;
   const isMergedActive = Boolean(profile?.merge_pos);
   const activePos = profile?.pos_label || null;
-  const word = profile?.word || '';
+  const fallbackWord = profile?.word || '';
 
   const buttons = [];
 
   for (let i = 0; i < availableSplitPos.length; i += 1) {
     const posCode = availableSplitPos[i];
+    const posWord = splitPosWords[posCode] || fallbackWord;
     const isActive = !isMergedActive && activePos === posCode;
-    const cls = isActive ? 'btn-primary' : 'btn-outline-secondary';
-    const href = buildProfileUrl(word, 'split', posCode);
-    buttons.push(
-      `<a href="${escapeHtml(href)}" class="btn ${cls}" data-variant-mode="split" data-variant-pos="${escapeHtml(posCode)}">${escapeHtml(posCode)}</a>`
-    );
+    const isDimmedNf = Boolean(hideNpFw && !isActive && (posCode === 'Np' || posCode === 'FW'));
+
+    if (isDimmedNf) {
+      buttons.push(
+        `<button type="button" class="btn btn-outline-secondary opacity-50" disabled aria-disabled="true">${escapeHtml(posCode)}</button>`
+      );
+    } else {
+      const cls = isActive ? 'btn-primary' : 'btn-outline-secondary';
+      const href = buildProfileUrl(posWord, 'split', posCode);
+      buttons.push(
+        `<a href="${escapeHtml(href)}" class="btn ${cls}" data-variant-mode="split" data-variant-pos="${escapeHtml(posCode)}" data-variant-word="${escapeHtml(posWord)}">${escapeHtml(posCode)}</a>`
+      );
+    }
   }
 
   if (hasMerged) {
+    const mergedWord = hideNpFw
+      ? rawProfile?.merged_no_nf?.word || bundle.nonNfMergedWord || fallbackWord
+      : isMergedActive
+        ? fallbackWord
+        : splitPosWords?.[activePos] || rawProfile?.word || fallbackWord;
     const cls = isMergedActive ? 'btn-primary' : 'btn-outline-secondary';
-    const href = buildProfileUrl(word, 'merged', null);
+    const href = buildProfileUrl(mergedWord, 'merged', null);
     buttons.push(
-      `<a href="${escapeHtml(href)}" class="btn ${cls}" data-variant-mode="merged" data-variant-pos="">Gộp POS</a>`
+      `<a href="${escapeHtml(href)}" class="btn ${cls}" data-variant-mode="merged" data-variant-pos="" data-variant-word="${escapeHtml(mergedWord)}">Gộp POS</a>`
     );
   }
 
@@ -61,7 +87,8 @@ function renderPosSwitcher(bundle, profile, callbacks) {
       e.preventDefault();
       const nextMode = link.getAttribute('data-variant-mode') || 'split';
       const nextPos = link.getAttribute('data-variant-pos') || null;
-      callbacks.onSwitchProfileVariant?.(nextMode, nextPos);
+      const nextWord = link.getAttribute('data-variant-word') || fallbackWord;
+      callbacks.onSwitchProfileVariant?.(nextMode, nextPos, nextWord);
     });
   });
 }
@@ -88,7 +115,15 @@ function syncCompareButtonState(profile, callbacks) {
   };
 }
 
-function renderProfileHeader(profile, meta, callbacks) {
+function renderProfileHeader(
+  profile,
+  rawProfile,
+  meta,
+  hideNpFw,
+  splitPosWords,
+  mergedVariantWords,
+  callbacks
+) {
   const titleEl = document.getElementById('prof-word-title');
   const posBadgeEl = document.getElementById('prof-pos-badge');
   const flagsEl = document.getElementById('prof-flags-container');
@@ -118,14 +153,64 @@ function renderProfileHeader(profile, meta, callbacks) {
   if (subtitleEl) {
     const parts = [];
     if (profile.merge_pos) {
-      parts.push(`Các từ loại cấu thành: ${profile.pos_list || '—'}`);
+      parts.push(`Các từ loại cấu thành: ${escapeHtml(profile.pos_list || '—')}`);
     }
     if (Array.isArray(profile.merged_members) && profile.merged_members.length > 0) {
-      parts.push(`Biến thể hợp nhất: ${profile.merged_members.join(', ')}`);
+      parts.push(`Biến thể hợp nhất: ${escapeHtml(profile.merged_members.join(', '))}`);
     } else if (typeof profile.merged_members === 'string' && profile.merged_members.trim()) {
-      parts.push(`Biến thể hợp nhất: ${profile.merged_members.trim()}`);
+      parts.push(`Biến thể hợp nhất: ${escapeHtml(profile.merged_members.trim())}`);
     }
-    subtitleEl.textContent = parts.join(' · ');
+    
+    const otherCaseWords = (Array.isArray(mergedVariantWords) ? mergedVariantWords : []).filter(
+      (w) => w && w !== profile.word
+    );
+    if (profile.merge_pos && otherCaseWords.length > 0) {
+      const linksHtml = otherCaseWords
+        .map((w) => {
+          const href = buildProfileUrl(w, 'merged', null);
+          return `<a href="${escapeHtml(href)}" class="text-decoration-none fw-medium prof-case-jump" data-word="${escapeHtml(w)}">${escapeHtml(w)}</a>`;
+        })
+        .join(', ');
+      parts.push(`Dạng chữ khác cùng mặt từ: ${linksHtml}`);
+    }
+
+    const hasFilteredNf = Boolean(
+      profile.merge_pos &&
+        (rawProfile?.merged_no_nf ||
+          (rawProfile?.pos_breakdown || []).some((x) => x.pos === 'Np' || x.pos === 'FW'))
+    );
+
+    let inlineNoteHtml = '';
+    if (hasFilteredNf && hideNpFw) {
+      inlineNoteHtml = `
+        <div class="mt-1 d-flex flex-wrap align-items-center gap-2 text-body-secondary">
+          <span><i class="bi bi-funnel me-1"></i>Đang ẩn danh từ riêng (<code>Np</code>) và từ ngoại ngữ (<code>FW</code>) khỏi số liệu gộp.</span>
+          <button type="button" class="btn btn-link btn-sm p-0 align-baseline text-decoration-none" id="btn-prof-inline-toggle-nf">Hiện cả Np & FW</button>
+        </div>`;
+    } else if (hasFilteredNf && !hideNpFw) {
+      inlineNoteHtml = `
+        <div class="mt-1 d-flex flex-wrap align-items-center gap-2 text-body-secondary">
+          <span><i class="bi bi-layers me-1"></i>Đang gộp cả danh từ riêng (<code>Np</code>) và từ ngoại ngữ (<code>FW</code>).</span>
+          <button type="button" class="btn btn-link btn-sm p-0 align-baseline text-decoration-none" id="btn-prof-inline-toggle-nf">Ẩn Np & FW</button>
+        </div>`;
+    }
+
+    subtitleEl.innerHTML = `${parts.join(' <span class="mx-1">·</span> ')}${inlineNoteHtml}`;
+
+    document.getElementById('btn-prof-inline-toggle-nf')?.addEventListener('click', () => {
+      callbacks.onToggleHideNpFw?.(!hideNpFw);
+    });
+    
+    subtitleEl.querySelectorAll('a.prof-case-jump').forEach((link) => {
+      link.addEventListener('click', (e) => {
+        if (!shouldHandleClientNavigation(e)) return;
+        e.preventDefault();
+        const targetWord = link.getAttribute('data-word');
+        if (targetWord) {
+          callbacks.onSwitchProfileVariant?.('merged', null, targetWord);
+        }
+      });
+    });
   }
 
   if (orthoEl) {
@@ -138,7 +223,16 @@ function renderProfileHeader(profile, meta, callbacks) {
   }
 
   // Thanh tỷ lệ các từ loại của cùng mặt chữ trong ngữ liệu
-  const posBreakdown = Array.isArray(profile.pos_breakdown) ? profile.pos_breakdown : [];
+  let posBreakdown = Array.isArray(profile.pos_breakdown) ? profile.pos_breakdown : [];
+  if (profile.merge_pos && hideNpFw) {
+    const filteredBd = posBreakdown.filter((item) => item.pos !== 'Np' && item.pos !== 'FW');
+    const sumCount = filteredBd.reduce((acc, item) => acc + Number(item.count || 0), 0);
+    posBreakdown = filteredBd.map((item) => ({
+      ...item,
+      pct: sumCount > 0 ? (Number(item.count || 0) / sumCount) * 100 : 0,
+    }));
+  }
+
   if (posBdWrap && posBdList) {
     if (posBreakdown.length === 0) {
       posBdWrap.classList.add('d-none');
@@ -148,13 +242,22 @@ function renderProfileHeader(profile, meta, callbacks) {
       posBdList.innerHTML = posBreakdown
         .map((item) => {
           const isCurrent = !profile.merge_pos && item.pos === profile.pos_label;
+          const isDimmedNf = Boolean(
+            hideNpFw && !isCurrent && (item.pos === 'Np' || item.pos === 'FW')
+          );
           const label = `${escapeHtml(item.pos)}: ${formatNumberVi(item.pct, 1)}% (${formatNumberVi(item.count, 0)})`;
           const posTip = escapeHtml(formatPosTooltip(item.pos, meta));
-          if (item.in_web && !isCurrent) {
-            const jumpHref = buildProfileUrl(profile.word, 'split', item.pos);
-            return `<a href="${escapeHtml(jumpHref)}" class="badge text-bg-light border text-decoration-none text-body prof-pos-jump" data-pos="${escapeHtml(item.pos)}" title="${posTip}">${label}</a>`;
+
+          if (item.in_web && !isCurrent && !isDimmedNf) {
+            const targetWord = splitPosWords?.[item.pos] || profile.word;
+            const jumpHref = buildProfileUrl(targetWord, 'split', item.pos);
+            return `<a href="${escapeHtml(jumpHref)}" class="badge text-bg-light border text-decoration-none text-body prof-pos-jump" data-pos="${escapeHtml(item.pos)}" data-word="${escapeHtml(targetWord)}" title="${posTip}">${label}</a>`;
           }
-          const badgeCls = isCurrent ? 'text-bg-primary' : 'text-bg-light border text-body-secondary';
+          const badgeCls = isCurrent
+            ? 'text-bg-primary'
+            : isDimmedNf
+              ? 'text-bg-light border text-body-tertiary opacity-50'
+              : 'text-bg-light border text-body-secondary';
           return `<span class="badge ${badgeCls} fw-normal" title="${posTip}">${label}</span>`;
         })
         .join('');
@@ -164,8 +267,9 @@ function renderProfileHeader(profile, meta, callbacks) {
           if (!shouldHandleClientNavigation(e)) return;
           e.preventDefault();
           const targetPos = link.getAttribute('data-pos');
+          const targetWord = link.getAttribute('data-word') || profile.word;
           if (targetPos) {
-            callbacks.onSwitchProfileVariant?.('split', targetPos);
+            callbacks.onSwitchProfileVariant?.('split', targetPos, targetWord);
           }
         });
       });
@@ -227,17 +331,17 @@ function renderKpiGrid(profile, meta) {
     },
     {
       label: 'Số tài liệu',
-      value: isMerged ? '—' : formatNumberVi(profile.doc_count, 0),
+      value: isMerged ? '–' : formatNumberVi(profile.doc_count, 0),
       tip: isMerged ? 'Không cộng dồn khi gộp POS' : 'Số lượng tài liệu chứa mục từ',
     },
     {
       label: 'Số ĐV logic',
-      value: isMerged ? '—' : formatNumberVi(profile.logic_unit_count, 0),
+      value: isMerged ? '–' : formatNumberVi(profile.logic_unit_count, 0),
       tip: isMerged ? 'Không cộng dồn khi gộp POS' : 'Số đơn vị logic độc lập (gộp bộ truyện/phim)',
     },
     {
       label: 'TS / Tài liệu',
-      value: isMerged ? '—' : formatNumberVi(profile.tf_per_doc, 2),
+      value: isMerged ? '–' : formatNumberVi(profile.tf_per_doc, 2),
       tip: isMerged ? 'Chỉ tính ở chế độ tách POS' : 'Tần suất xuất hiện trung bình trên mỗi tài liệu',
     },
   ];
@@ -284,10 +388,10 @@ function renderDomainBarChart(profile) {
   const labels = breakdown.map((d) => `${d.domain_id}. ${d.domain_name}`);
   const values = breakdown.map((d) => Number(d[metricKey] ?? 0));
 
-  if (domainChartInstance) {
-    domainChartInstance.destroy();
-    domainChartInstance = null;
-  }
+  domainChartInstance = destroyChart(domainChartInstance);
+
+  const primaryColor = getSeriesColor(0);
+  domainChartInstance = destroyChart(domainChartInstance);
 
   domainChartInstance = new Chart(canvas, {
     type: 'bar',
@@ -297,8 +401,8 @@ function renderDomainBarChart(profile) {
         {
           label: spec.label,
           data: values,
-          backgroundColor: 'rgba(13, 110, 253, 0.78)',
-          borderColor: 'rgb(13, 110, 253)',
+          backgroundColor: getSeriesColor(0, 0.78),
+          borderColor: primaryColor,
           borderWidth: 1,
           borderRadius: 2,
         },
@@ -336,10 +440,12 @@ function renderDomainBarChart(profile) {
 function renderYearlyLineChart(profile) {
   const canvas = document.getElementById('chart-profile-yearly');
   const selectEl = document.getElementById('prof-yearly-domain-select');
+  const ciToggleEl = document.getElementById('toggle-yearly-ci');
   const noteEl = document.getElementById('prof-yearly-note');
   if (!canvas || typeof Chart === 'undefined') return;
 
   const domIdStr = String(selectEl?.value ?? '0');
+  const showCi = ciToggleEl ? Boolean(ciToggleEl.checked) : true;
   const tsMap = profile.time_series_by_domain || {};
   const ts = tsMap[domIdStr] || tsMap['0'] || {
     years: [],
@@ -352,10 +458,7 @@ function renderYearlyLineChart(profile) {
     pmw_undated: null,
   };
 
-  if (yearlyChartInstance) {
-    yearlyChartInstance.destroy();
-    yearlyChartInstance = null;
-  }
+  yearlyChartInstance = destroyChart(yearlyChartInstance);
 
   // Chỉ giữ dữ liệu từ năm 2000 trở đi
   const rawYears = ts.years || [];
@@ -391,44 +494,32 @@ function renderYearlyLineChart(profile) {
     noteEl.innerHTML = parts.join(' · ');
   }
 
+  const primaryColor = getSeriesColor(0);
+  const overallColor = getSeriesColor(2);
+  const undatedColor = getSeriesColor(6);
+
   const pointRadii = years.map(() => (years.length > 45 ? 2 : 3.2));
   const pointBgColors = denoms.map((d) =>
-    Number(d) < thinThreshold ? '#ffffff' : 'rgb(13, 110, 253)'
+    Number(d) < thinThreshold ? '#ffffff' : primaryColor
   );
 
   const datasets = [
     {
-      label: 'Cận trên Wilson 95%',
-      data: ciHighs,
-      borderColor: 'transparent',
-      backgroundColor: 'rgba(13, 110, 253, 0.14)',
-      pointRadius: 0,
-      pointHoverRadius: 0,
-      fill: '+1',
-      tension: 0.15,
-    },
-    {
-      label: 'Cận dưới Wilson 95%',
-      data: ciLows,
-      borderColor: 'transparent',
-      backgroundColor: 'rgba(13, 110, 253, 0.14)',
-      pointRadius: 0,
-      pointHoverRadius: 0,
-      fill: false,
-      tension: 0.15,
-    },
-    {
       label: 'PMW theo năm',
       data: pmws,
-      borderColor: 'rgb(13, 110, 253)',
-      backgroundColor: 'rgb(13, 110, 253)',
+      ciLow: showCi ? ciLows : null,
+      ciHigh: showCi ? ciHighs : null,
+      bandColor: hexToRgba(primaryColor, 0.14),
+      borderColor: primaryColor,
+      backgroundColor: primaryColor,
       borderWidth: 2,
       pointRadius: pointRadii,
       pointHoverRadius: 5,
       pointBackgroundColor: pointBgColors,
-      pointBorderColor: 'rgb(13, 110, 253)',
+      pointBorderColor: primaryColor,
       pointBorderWidth: 1.5,
       tension: 0.15,
+      isMainSeries: true,
       segment: {
         borderDash: (ctx) => (Number(years[ctx.p1DataIndex]) === 2026 ? [5, 5] : undefined),
       },
@@ -436,8 +527,8 @@ function renderYearlyLineChart(profile) {
     {
       label: 'Toàn bộ ngữ liệu',
       data: years.map(() => Number(ts.pmw_overall ?? 0)),
-      borderColor: '#198754',
-      backgroundColor: '#198754',
+      borderColor: overallColor,
+      backgroundColor: overallColor,
       borderWidth: 1.5,
       borderDash: [6, 4],
       pointRadius: 0,
@@ -450,8 +541,8 @@ function renderYearlyLineChart(profile) {
     datasets.push({
       label: 'Không rõ năm',
       data: years.map(() => Number(ts.pmw_undated)),
-      borderColor: '#fd7e14',
-      backgroundColor: '#fd7e14',
+      borderColor: undatedColor,
+      backgroundColor: undatedColor,
       borderWidth: 1.5,
       borderDash: [3, 3],
       pointRadius: 0,
@@ -466,6 +557,7 @@ function renderYearlyLineChart(profile) {
       labels: years.map(String),
       datasets,
     },
+    plugins: showCi ? [wilsonBandPlugin] : [],
     options: {
       responsive: true,
       maintainAspectRatio: false,
@@ -477,12 +569,8 @@ function renderYearlyLineChart(profile) {
       plugins: {
         legend: {
           display: true,
-          labels: {
-            filter: (item) => item.datasetIndex >= 2,
-          },
         },
         tooltip: {
-          filter: (item) => item.datasetIndex >= 2,
           callbacks: {
             title: (items) => {
               const idx = items[0]?.dataIndex ?? 0;
@@ -493,7 +581,7 @@ function renderYearlyLineChart(profile) {
             },
             label: (ctx) => {
               const idx = ctx.dataIndex;
-              if (ctx.datasetIndex === 2) {
+              if (ctx.dataset?.isMainSeries) {
                 return `PMW: ${formatNumberVi(pmws[idx], 2)} (KTC 95%: ${formatNumberVi(ciLows[idx], 2)} – ${formatNumberVi(ciHighs[idx], 2)})`;
               }
               return `${ctx.dataset.label}: ${formatNumberVi(ctx.parsed.y, 2)} PMW`;
@@ -705,23 +793,17 @@ function renderProfileSubTables(profile, meta, callbacks) {
  */
 export function renderWordProfile(appState, bundle, callbacks = {}) {
   const contentEl = document.getElementById('profile-content');
-  const loadingEl = document.getElementById('profile-loading');
+  const noticeEl = document.getElementById('profile-notice');
   const rawProfile = bundle?.profile || null;
 
   if (!rawProfile) {
-    if (domainChartInstance) {
-      domainChartInstance.destroy();
-      domainChartInstance = null;
-    }
-    if (yearlyChartInstance) {
-      yearlyChartInstance.destroy();
-      yearlyChartInstance = null;
-    }
+    domainChartInstance = destroyChart(domainChartInstance);
+    yearlyChartInstance = destroyChart(yearlyChartInstance);
     contentEl?.classList.add('d-none');
-    if (loadingEl) {
-      loadingEl.className = 'alert alert-warning border';
-      loadingEl.classList.remove('d-none');
-      loadingEl.textContent = `Không tìm thấy hồ sơ chi tiết cho mục từ "${appState.currentProfileTarget?.word || ''}".`;
+    if (noticeEl) {
+      noticeEl.className = 'alert alert-warning border';
+      noticeEl.classList.remove('d-none');
+      noticeEl.textContent = `Không tìm thấy hồ sơ chi tiết cho mục từ "${appState.currentProfileTarget?.word || ''}".`;
     }
     return;
   }
@@ -730,29 +812,31 @@ export function renderWordProfile(appState, bundle, callbacks = {}) {
 
   // Trường hợp mục từ Gộp POS chỉ gồm Np/FW nhưng đang bật công tắc ẩn Np & FW
   if (rawProfile.merge_pos && hideNpFw && rawProfile.merged_only_nf) {
-    if (domainChartInstance) {
-      domainChartInstance.destroy();
-      domainChartInstance = null;
-    }
-    if (yearlyChartInstance) {
-      yearlyChartInstance.destroy();
-      yearlyChartInstance = null;
-    }
-    renderPosSwitcher(bundle, rawProfile, callbacks);
+    domainChartInstance = destroyChart(domainChartInstance);
+    yearlyChartInstance = destroyChart(yearlyChartInstance);
+    renderPosSwitcher(bundle, rawProfile, hideNpFw, callbacks);
     contentEl?.classList.add('d-none');
-    if (loadingEl) {
-      loadingEl.className = 'alert alert-info border d-flex flex-wrap align-items-center justify-content-between gap-2';
-      loadingEl.classList.remove('d-none');
-      loadingEl.innerHTML = `
+    if (noticeEl) {
+      const altNonNfWord = bundle?.nonNfMergedWord;
+      const altBtnHtml =
+        altNonNfWord && altNonNfWord !== rawProfile.word
+          ? `<button type="button" class="btn btn-primary btn-sm" id="btn-prof-open-non-nf">Xem dạng thường (${escapeHtml(altNonNfWord)})</button>`
+          : '';
+      noticeEl.className =
+        'alert alert-info border d-flex flex-wrap align-items-center justify-content-between gap-2';
+      noticeEl.classList.remove('d-none');
+      noticeEl.innerHTML = `
         <span>Mục từ <strong>${escapeHtml(rawProfile.word)}</strong> chỉ gồm danh từ riêng (<code>Np</code>) và/hoặc từ ngoại ngữ (<code>FW</code>) nên đang được ẩn theo bộ lọc hiện tại.</span>
-        <button type="button" class="btn btn-outline-primary btn-sm" id="btn-prof-show-nf-anyway">Xem dữ liệu gốc</button>
+        <div class="d-flex flex-wrap gap-2">
+          ${altBtnHtml}
+          <button type="button" class="btn btn-outline-primary btn-sm" id="btn-prof-show-nf-anyway">Hiện cả Np & FW</button>
+        </div>
       `;
+      document.getElementById('btn-prof-open-non-nf')?.addEventListener('click', () => {
+        callbacks.onSwitchProfileVariant?.('merged', null, altNonNfWord);
+      });
       document.getElementById('btn-prof-show-nf-anyway')?.addEventListener('click', () => {
-        renderWordProfile(
-          { ...appState, filters: { ...appState.filters, hideNpFw: false } },
-          bundle,
-          callbacks
-        );
+        callbacks.onToggleHideNpFw?.(false);
       });
     }
     return;
@@ -763,17 +847,20 @@ export function renderWordProfile(appState, bundle, callbacks = {}) {
       ? rawProfile.merged_no_nf
       : rawProfile;
 
-  loadingEl?.classList.add('d-none');
-  if (loadingEl) {
-    loadingEl.className = 'alert alert-light border d-none';
-    loadingEl.innerHTML =
-      '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Đang tải dữ liệu chi tiết từ vựng...';
-  }
+  noticeEl?.classList.add('d-none');
   contentEl?.classList.remove('d-none');
 
-  renderPosSwitcher(bundle, profile, callbacks);
+  renderPosSwitcher(bundle, profile, hideNpFw, callbacks);
   syncCompareButtonState(profile, callbacks);
-  renderProfileHeader(profile, appState.meta, callbacks);
+  renderProfileHeader(
+    profile,
+    rawProfile,
+    appState.meta,
+    hideNpFw,
+    bundle?.splitPosWords || {},
+    bundle?.mergedVariantWords || [],
+    callbacks
+  );
   renderKpiGrid(profile, appState.meta);
 
   // Vẽ biểu đồ 8 miền và gắn sự kiện đổi chỉ số
@@ -783,11 +870,15 @@ export function renderWordProfile(appState, bundle, callbacks = {}) {
     domMetricSelect.onchange = () => renderDomainBarChart(profile);
   }
 
-  // Vẽ biểu đồ lịch đại theo năm và gắn sự kiện đổi phạm vi miền
+  // Vẽ biểu đồ lịch đại theo năm và gắn sự kiện đổi phạm vi miền / ẩn hiện KTC 95%
   renderYearlyLineChart(profile);
   const yearlyDomSelect = document.getElementById('prof-yearly-domain-select');
   if (yearlyDomSelect) {
     yearlyDomSelect.onchange = () => renderYearlyLineChart(profile);
+  }
+  const yearlyCiToggle = document.getElementById('toggle-yearly-ci');
+  if (yearlyCiToggle) {
+    yearlyCiToggle.onchange = () => renderYearlyLineChart(profile);
   }
 
   renderSliceHeatmap(profile);

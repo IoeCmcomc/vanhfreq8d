@@ -161,3 +161,69 @@ th.sortable-col:hover {
   padding-top: 0.45rem;
   border-top: 1px solid var(--bs-border-color-translucent);
 }
+
+/* ==========================================================================
+   BỐ CỤC TẤM BỘ LỌC BÊN PHẢI (MÀN HÌNH RỘNG) & CHÂN TRANG DÙNG CHUNG
+   ========================================================================== */
+.table-workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.table-toolbar-area {
+  order: 1;
+}
+
+.table-filter-aside {
+  order: 2;
+}
+
+.table-main-area {
+  order: 3;
+  min-width: 0;
+}
+
+@media (min-width: 992px) {
+  .table-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    column-gap: 1rem;
+    row-gap: 0.5rem;
+  }
+
+  /* Khi mở bộ lọc mở rộng: chia 2 cột, tấm lọc nằm bên phải */
+  .table-workspace:has(.table-filter-aside.show),
+  .table-workspace:has(.table-filter-aside.collapsing) {
+    grid-template-columns: minmax(0, 1fr) 310px;
+  }
+
+  .table-toolbar-area {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .table-main-area {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .table-filter-aside {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    position: sticky;
+    top: 4.25rem;
+    max-height: calc(100vh - 5rem);
+    overflow-y: auto;
+  }
+}
+
+/* Tinh chỉnh thanh điều hướng và chân trang dùng chung */
+.navbar .dropdown-menu {
+  font-size: 0.92rem;
+}
+
+.site-footer {
+  font-size: 0.85rem;
+}
