@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>So sánh tách từ: Longest Match vs Unigram DP – VanhFreq8D</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css" crossorigin="anonymous">
+  <link href="../../assets/css/vanhfreq8d.css" rel="stylesheet" />
+  <style>
+    .tok-chip {
+      display: inline-block;
+      padding: 0.1rem 0.35rem;
+      margin: 0.1rem 0.15rem 0.1rem 0;
+      border-radius: 0.25rem;
+      font-size: 0.9rem;
+      border: 1px solid var(--bs-border-color);
+      background-color: var(--bs-body-bg);
+    }
+    .tok-chip-diff-lm {
+      background-color: #fff3cd;
+      border-color: #ffda6a;
+      color: #664d03;
+      font-weight: 600;
+    }
+    .tok-chip-diff-dp {
+      background-color: #cfe2ff;
+      border-color: #9ec5fe;
+      color: #084298;
+      font-weight: 600;
+    }
+    .tok-chip-oov {
+      border-style: dashed;
+      color: var(--bs-secondary-color);
+    }
+    .clause-card {
+      border-left: 3px solid var(--bs-primary);
+    }
+  </style>
+</head>
+<body class="bg-body-tertiary d-flex flex-column min-vh-100">
+  <header class="navbar bg-body border-bottom sticky-top">
+    <div class="container-fluid px-3 px-lg-4">
+      <div class="d-flex align-items-center gap-3">
+        <a class="navbar-brand fw-semibold mb-0" href="../../">VanhFreq8D</a>
+        <span class="text-body-secondary small">/ So sánh thuật toán tách từ</span>
+      </div>
+      <a class="btn btn-outline-secondary btn-sm" href="./text_lexical_analyze.html">
+        <i class="bi bi-arrow-left me-1"></i>Quay lại công cụ phân tích
+      </a>
+    </div>
+  </header>
+
+  <main class="container-fluid px-3 px-lg-4 py-3 flex-grow-1">
+    <!-- Banner trạng thái -->
+    <div class="alert alert-light border d-flex align-items-center gap-2 mb-3" id="status-banner" role="status">
+      <div class="spinner-border spinner-border-sm text-primary d-none" id="status-spinner"></div>
+      <span id="status-text">Chỉ mục từ vựng sẽ được tải tự động khi bấm So sánh.</span>
+    </div>
+
+    <!-- Khung nhập liệu & tham số -->
+    <div class="card mb-3">
+      <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <label for="input-text" class="form-label fw-semibold small mb-0">
+            Văn bản tiếng Việt cần kiểm tra (nên dán đoạn dài hoặc nhiều câu bẫy chồng lấp)
+          </label>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-sample">
+              <i class="bi bi-file-text me-1"></i>Nạp bộ câu bẫy mẫu
+            </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-clear">
+              <i class="bi bi-x-lg me-1"></i>Xóa
+            </button>
+          </div>
+        </div>
+
+        <textarea class="form-control mb-3" id="input-text" rows="6"
+          placeholder="Dán văn bản cần dò sự khác biệt giữa Longest Match và Unigram DP..."></textarea>
+
+        <div class="row g-2 align-items-end">
+          <div class="col-6 col-md-3 col-lg-2">
+            <label for="param-oov" class="form-label small mb-1" title="Điểm log-prob nền cho âm tiết OOV">
+              DP_OOV_LOG_PROB
+            </label>
+            <input type="number" step="0.5" class="form-control form-control-sm" id="param-oov" value="-14.5" />
+          </div>
+          <div class="col-6 col-md-3 col-lg-2">
+            <label for="param-bonus" class="form-label small mb-1" title="Điểm thưởng mỗi âm tiết ghép thêm">
+              DP_MULTI_SYL_BONUS
+            </label>
+            <input type="number" step="0.1" class="form-control form-control-sm" id="param-bonus" value="1.15" />
+          </div>
+          <div class="col-6 col-md-3 col-lg-2">
+            <label for="param-prop" class="form-label small mb-1" title="Điểm ưu tiên gộp cụm viết hoa liên tiếp">
+              DP_PROPER_NOUN_BONUS
+            </label>
+            <input type="number" step="0.1" class="form-control form-control-sm" id="param-prop" value="0.8" />
+          </div>
+          <div class="col-6 col-md-3 col-lg-auto">
+            <div class="form-check form-switch mb-1">
+              <input class="form-check-input" type="checkbox" id="opt-only-diff" checked />
+              <label class="form-check-label small" for="opt-only-diff">Chỉ hiện câu khác nhau</label>
+            </div>
+          </div>
+          <div class="col-12 col-lg ms-lg-auto text-lg-end">
+            <button type="button" class="btn btn-primary btn-sm px-3" id="btn-run">
+              <i class="bi bi-play-fill me-1"></i>So sánh 2 thuật toán
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Thống kê nhanh -->
+    <div class="row row-cols-2 row-cols-md-4 g-2 mb-3 d-none" id="summary-row">
+      <div class="col">
+        <div class="card h-100">
+          <div class="card-body py-2 px-3">
+            <div class="small text-body-secondary">Tổng mệnh đề</div>
+            <div class="h5 mb-0 fw-bold kpi-value" id="stat-total">0</div>
+          </div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card h-100">
+          <div class="card-body py-2 px-3">
+            <div class="small text-body-secondary">Mệnh đề khác nhau</div>
+            <div class="h5 mb-0 fw-bold text-primary kpi-value" id="stat-diff">0</div>
+          </div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card h-100">
+          <div class="card-body py-2 px-3">
+            <div class="small text-body-secondary">Tỷ lệ khác biệt</div>
+            <div class="h5 mb-0 fw-bold kpi-value" id="stat-pct">0%</div>
+          </div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card h-100">
+          <div class="card-body py-2 px-3">
+            <div class="small text-body-secondary">Chú thích màu</div>
+            <div class="small mt-1">
+              <span class="tok-chip tok-chip-diff-lm py-0 px-2">LM</span>
+              <span class="tok-chip tok-chip-diff-dp py-0 px-2">DP</span>
+              <span class="tok-chip tok-chip-oov py-0 px-2">OOV</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Danh sách kết quả đối chiếu -->
+    <div id="results-container" class="d-flex flex-column gap-2"></div>
+  </main>
+
+  <script type="module">
+    import {
+      createRowHydrator,
+      makeProfileLookupKey,
+      normalizeGeneralQuery,
+    } from '../../assets/js/common.js';
+    import { escapeHtml, fetchJson, formatNumberVi } from '../../assets/js/ui_utils.js';
+
+    const DATA_BASE_URL = '../../data/';
+    const WORD_CHAR_RE = /[\p{L}\p{M}\p{N}]/u;
+    const NUMBER_ONLY_RE = /^[\p{N}]+(?:[.,:/-][\p{N}]+)*$/u;
+    const URL_EMAIL_RE = /^(?:https?:\/\/\S+|www\.\S+|[\w.+-]+@[\w-]+\.[\w.-]+)$/iu;
+    const SENTENCE_END_RE = /[.!?…]+/;
+    const PROPER_WORD_RE = /^\p{Lu}[\p{L}\p{M}]*$/u;
+
+    const SAMPLE_TEXT = [
+      'Học sinh học bài chăm chỉ ở lớp học.',
+      'Tôi nhìn thấy máy bay bay rất cao trên bầu trời.',
+      'Ông già đi nhanh quá nên tôi không đuổi kịp.',
+      'Cái bàn học sinh màu xanh đặt ở góc phòng.',
+      'Tôi đi qua cầu Long Biên cùng Nguyễn Văn An vào buổi sáng.',
+      'Công tác xã hội hóa giáo dục cần sự phối hợp của nhiều đơn vị.',
+      'Nhà máy điện tử mới mở gần trung tâm thành phố.',
+      'Cô ấy thích ăn kem ở cửa hàng tiện lợi gần nhà.',
+    ].join('\n');
+
+    const dict = {
+      loaded: false,
+      loading: false,
+      trieRoot: null,
+      maxWordSyllables: 1,
+      totalWeight: 1,
+    };
+
+    let lastComparisons = [];
+
+    const dom = {
+      banner: document.getElementById('status-banner'),
+      spinner: document.getElementById('status-spinner'),
+      statusText: document.getElementById('status-text'),
+      input: document.getElementById('input-text'),
+      btnSample: document.getElementById('btn-sample'),
+      btnClear: document.getElementById('btn-clear'),
+      btnRun: document.getElementById('btn-run'),
+      paramOov: document.getElementById('param-oov'),
+      paramBonus: document.getElementById('param-bonus'),
+      paramProp: document.getElementById('param-prop'),
+      optOnlyDiff: document.getElementById('opt-only-diff'),
+      summaryRow: document.getElementById('summary-row'),
+      statTotal: document.getElementById('stat-total'),
+      statDiff: document.getElementById('stat-diff'),
+      statPct: document.getElementById('stat-pct'),
+      results: document.getElementById('results-container'),
+    };
+
+    function setStatus(msg, { busy = false, isError = false } = {}) {
+      dom.banner.className = isError
+        ? 'alert alert-danger d-flex align-items-center gap-2 mb-3'
+        : 'alert alert-light border d-flex align-items-center gap-2 mb-3';
+      dom.spinner.classList.toggle('d-none', !busy);
+      dom.statusText.textContent = msg;
+    }
+
+    function getRowEffectiveFreq(row) {
+      const pb = Number(row.pb || 0);
+      if (pb > 0) return pb;
+      const f = Number(row.f || 0);
+      return f > 0 ? f : 0.1;
+    }
+
+    function insertIntoTrie(syllables, logProb) {
+      let node = dict.trieRoot;
+      for (let i = 0; i < syllables.length; i += 1) {
+        const syl = syllables[i];
+        let next = node.children.get(syl);
+        if (!next) {
+          next = { children: new Map(), hasEntry: false, bestLogProb: -Infinity };
+          node.children.set(syl, next);
+        }
+        node = next;
+      }
+      node.hasEntry = true;
+      if (logProb > node.bestLogProb) {
+        node.bestLogProb = logProb;
+      }
+    }
+
+    async function ensureDict() {
+      if (dict.loaded) return;
+      if (dict.loading) return;
+      dict.loading = true;
+      setStatus('Đang tải meta.json và chỉ mục lexicon_merged (head + tail)...', { busy: true });
+
+      try {
+        const [meta, headData, tailData] = await Promise.all([
+          fetchJson(`${DATA_BASE_URL}meta.json`),
+          fetchJson(`${DATA_BASE_URL}lexicon_merged_head.json`),
+          fetchJson(`${DATA_BASE_URL}lexicon_merged_tail.json`),
+        ]);
+
+        setStatus('Đang dựng cây tiền tố (Trie) và tính trọng số log-probability...', { busy: true });
+
+        const headHydrator = createRowHydrator(
+          headData?.columns,
+          headData?.domain_tuple_schema || meta?.domain_tuple_schema,
+          meta
+        );
+        const tailHydrator = createRowHydrator(
+          tailData?.columns,
+          tailData?.domain_tuple_schema || meta?.domain_tuple_schema,
+          meta
+        );
+
+        const rows = (headData?.rows || []).map(headHydrator).concat((tailData?.rows || []).map(tailHydrator));
+
+        let totalWeight = 0;
+        for (let i = 0; i < rows.length; i += 1) {
+          totalWeight += getRowEffectiveFreq(rows[i]);
+        }
+        dict.totalWeight = Math.max(totalWeight, 1);
+        dict.trieRoot = { children: new Map(), hasEntry: false, bestLogProb: -Infinity };
+        let maxLen = 1;
+
+        for (let i = 0; i < rows.length; i += 1) {
+          const w = rows[i].w;
+          if (!w) continue;
+          const genKey = rows[i]._genKey || normalizeGeneralQuery(w);
+          const logProb = Math.log(getRowEffectiveFreq(rows[i]) / dict.totalWeight);
+          const syls = genKey.split(' ').filter(Boolean);
+          if (syls.length > 0 && syls.length <= 8) {
+            insertIntoTrie(syls, logProb);
+            if (syls.length > maxLen) maxLen = syls.length;
+          }
+        }
+
+        dict.maxWordSyllables = maxLen;
+        dict.loaded = true;
+        setStatus(`Đã sẵn sàng (${formatNumberVi(rows.length, 0)} mục từ gộp POS).`);
+      } catch (err) {
+        setStatus(`Lỗi tải dữ liệu: ${err?.message || err}`, { isError: true });
+        throw err;
+      } finally {
+        dict.loading = false;
+      }
+    }
+
+    function splitRawSegments(text) {
+      const tokens = [];
+      const re = /(https?:\/\/\S+|www\.\S+|[\w.+-]+@[\w-]+\.[\w.-]+|\s+|[\p{L}\p{M}\p{N}]+(?:['’-][\p{L}\p{M}\p{N}]+)*|[^\s\p{L}\p{M}\p{N}]+)/gu;
+      let match;
+      while ((match = re.exec(text)) !== null) {
+        const s = match[0];
+        if (/^\s+$/.test(s)) tokens.push({ text: s, kind: 'space' });
+        else if (URL_EMAIL_RE.test(s)) tokens.push({ text: s, kind: 'url' });
+        else if (NUMBER_ONLY_RE.test(s)) tokens.push({ text: s, kind: 'num' });
+        else if (WORD_CHAR_RE.test(s)) tokens.push({ text: s, kind: 'syl' });
+        else tokens.push({ text: s, kind: 'punct' });
+      }
+      return tokens;
+    }
+
+    function extractClauses(text) {
+      const raw = splitRawSegments(text);
+      const clauses = [];
+      let atSentStart = true;
+      let i = 0;
+
+      while (i < raw.length) {
+        const cur = raw[i];
+        if (cur.kind !== 'syl') {
+          if (cur.kind === 'punct' && SENTENCE_END_RE.test(cur.text)) atSentStart = true;
+          else if (cur.kind === 'space' && cur.text.includes('\n')) atSentStart = true;
+          i += 1;
+          continue;
+        }
+
+        const clause = [];
+        let pendingSpace = '';
+        while (i < raw.length) {
+          if (raw[i].kind === 'syl') {
+            clause.push({
+              rawText: raw[i].text,
+              key: normalizeGeneralQuery(raw[i].text),
+              leadingSpace: pendingSpace,
+            });
+            pendingSpace = '';
+            i += 1;
+          } else if (raw[i].kind === 'space' && !raw[i].text.includes('\n')) {
+            pendingSpace += raw[i].text;
+            i += 1;
+            if (i >= raw.length || raw[i].kind !== 'syl') break;
+          } else {
+            break;
+          }
+        }
+
+        if (clause.length > 0) {
+          const textJoined = clause.map((c, idx) => (idx > 0 ? c.leadingSpace : '') + c.rawText).join('');
+          clauses.push({ clause, sentStart: atSentStart, text: textJoined });
+        }
+        atSentStart = false;
+      }
+
+      return clauses;
+    }
+
+    function segmentClauseLongestMatch(clause) {
+      const out = [];
+      let i = 0;
+      while (i < clause.length) {
+        let node = dict.trieRoot;
+        let bestEnd = -1;
+        const maxJ = Math.min(clause.length, i + dict.maxWordSyllables);
+        for (let j = i; j < maxJ; j += 1) {
+          const next = node.children.get(clause[j].key);
+          if (!next) break;
+          node = next;
+          if (node.hasEntry) bestEnd = j;
+        }
+
+        if (bestEnd >= i) {
+          const surface = clause.slice(i, bestEnd + 1)
+            .map((c, idx) => (idx > 0 ? c.leadingSpace : '') + c.rawText)
+            .join('');
+          out.push({ start: i, end: bestEnd, text: surface, inDict: true });
+          i = bestEnd + 1;
+        } else {
+          out.push({ start: i, end: i, text: clause[i].rawText, inDict: false });
+          i += 1;
+        }
+      }
+      return out;
+    }
+
+    function segmentClauseDP(clause, sentStart, params) {
+      const n = clause.length;
+      const dp = new Array(n + 1).fill(-Infinity);
+      const back = new Array(n + 1).fill(null);
+      dp[0] = 0;
+
+      for (let i = 0; i < n; i += 1) {
+        if (!Number.isFinite(dp[i])) continue;
+
+        const oovScore = dp[i] + params.oovLogProb;
+        if (oovScore > dp[i + 1]) {
+          dp[i + 1] = oovScore;
+          back[i + 1] = { prev: i, inDict: false };
+        }
+
+        let node = dict.trieRoot;
+        const maxJ = Math.min(n, i + dict.maxWordSyllables);
+        for (let j = i; j < maxJ; j += 1) {
+          const next = node.children.get(clause[j].key);
+          if (!next) break;
+          node = next;
+          if (node.hasEntry) {
+            const sylLen = j - i + 1;
+            const bonus = (sylLen - 1) * params.multiSylBonus;
+            const candScore = dp[i] + node.bestLogProb + bonus;
+            if (candScore > dp[j + 1]) {
+              dp[j + 1] = candScore;
+              back[j + 1] = { prev: i, inDict: true };
+            }
+          }
+        }
+
+        if (PROPER_WORD_RE.test(clause[i].rawText) && !(i === 0 && sentStart)) {
+          const maxCapJ = Math.min(n - 1, i + 4);
+          for (let j = i + 1; j <= maxCapJ; j += 1) {
+            if (!PROPER_WORD_RE.test(clause[j].rawText)) break;
+            const sylLen = j - i + 1;
+            const capScore = dp[i] + params.oovLogProb + sylLen * params.properBonus;
+            if (capScore > dp[j + 1]) {
+              dp[j + 1] = capScore;
+              back[j + 1] = { prev: i, inDict: false };
+            }
+          }
+        }
+      }
+
+      const out = [];
+      let cur = n;
+      while (cur > 0) {
+        const step = back[cur];
+        const start = step ? step.prev : cur - 1;
+        const inDict = step ? step.inDict : false;
+        const surface = clause.slice(start, cur)
+          .map((c, idx) => (idx > 0 ? c.leadingSpace : '') + c.rawText)
+          .join('');
+        out.push({ start, end: cur - 1, text: surface, inDict });
+        cur = start;
+      }
+      out.reverse();
+      return out;
+    }
+
+    function renderChips(tokens, otherSet, diffClass) {
+      return tokens
+        .map((t) => {
+          const spanId = `${t.start}-${t.end}`;
+          const classes = ['tok-chip'];
+          if (!otherSet.has(spanId)) classes.push(diffClass);
+          if (!t.inDict) classes.push('tok-chip-oov');
+          return `<span class="${classes.join(' ')}">${escapeHtml(t.text)}</span>`;
+        })
+        .join('');
+    }
+
+    function renderResults() {
+      const onlyDiff = dom.optOnlyDiff.checked;
+      const list = onlyDiff ? lastComparisons.filter((c) => c.isDiff) : lastComparisons;
+      const total = lastComparisons.length;
+      const diffCount = lastComparisons.filter((c) => c.isDiff).length;
+
+      dom.summaryRow.classList.remove('d-none');
+      dom.statTotal.textContent = formatNumberVi(total, 0);
+      dom.statDiff.textContent = formatNumberVi(diffCount, 0);
+      dom.statPct.textContent = total > 0 ? `${formatNumberVi((diffCount / total) * 100, 1)}%` : '0%';
+
+      if (list.length === 0) {
+        dom.results.innerHTML = `<div class="alert alert-success small mb-0">${
+          total === 0
+            ? 'Không tìm thấy mệnh đề tiếng Việt nào trong văn bản.'
+            : 'Cả 2 thuật toán cho kết quả giống hệt nhau trên toàn bộ văn bản với bộ tham số hiện tại.'
+        }</div>`;
+        return;
+      }
+
+      dom.results.innerHTML = list
+        .map((item) => {
+          const lmSet = new Set(item.lm.map((t) => `${t.start}-${t.end}`));
+          const dpSet = new Set(item.dp.map((t) => `${t.start}-${t.end}`));
+          return `
+            <div class="card ${item.isDiff ? 'clause-card' : ''}">
+              <div class="card-body py-2 px-3">
+                <div class="small text-body-secondary mb-2">
+                  <strong>Mệnh đề #${item.index}</strong>
+                  ${item.isDiff ? '<span class="badge text-bg-primary ms-1">Khác nhau</span>' : '<span class="badge text-bg-light border text-body-secondary ms-1">Giống nhau</span>'}
+                  <span class="ms-2">${escapeHtml(item.text)}</span>
+                </div>
+                <div class="row g-2">
+                  <div class="col-12 col-lg-6">
+                    <div class="small fw-semibold text-body-secondary mb-1">Longest Match (Cũ)</div>
+                    <div>${renderChips(item.lm, dpSet, 'tok-chip-diff-lm')}</div>
+                  </div>
+                  <div class="col-12 col-lg-6">
+                    <div class="small fw-semibold text-body-secondary mb-1">Unigram DP (Mới)</div>
+                    <div>${renderChips(item.dp, lmSet, 'tok-chip-diff-dp')}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    async function runCompare() {
+      const text = dom.input.value || '';
+      if (!text.trim()) {
+        dom.input.focus();
+        return;
+      }
+      dom.btnRun.disabled = true;
+      try {
+        await ensureDict();
+        const params = {
+          oovLogProb: Number(dom.paramOov.value) || -14.5,
+          multiSylBonus: Number(dom.paramBonus.value) || 0,
+          properBonus: Number(dom.paramProp.value) || 0,
+        };
+        const clauses = extractClauses(text);
+        lastComparisons = clauses.map((c, idx) => {
+          const lm = segmentClauseLongestMatch(c.clause);
+          const dp = segmentClauseDP(c.clause, c.sentStart, params);
+          const sigLm = lm.map((t) => `${t.start}-${t.end}`).join('|');
+          const sigDp = dp.map((t) => `${t.start}-${t.end}`).join('|');
+          return {
+            index: idx + 1,
+            text: c.text,
+            lm,
+            dp,
+            isDiff: sigLm !== sigDp,
+          };
+        });
+        renderResults();
+      } finally {
+        dom.btnRun.disabled = false;
+      }
+    }
+
+    dom.btnSample.addEventListener('click', () => {
+      dom.input.value = SAMPLE_TEXT;
+    });
+    dom.btnClear.addEventListener('click', () => {
+      dom.input.value = '';
+      lastComparisons = [];
+      dom.summaryRow.classList.add('d-none');
+      dom.results.innerHTML = '';
+      dom.input.focus();
+    });
+    dom.btnRun.addEventListener('click', runCompare);
+    dom.optOnlyDiff.addEventListener('change', () => {
+      if (lastComparisons.length > 0) renderResults();
+    });
+  </script>
+</body>
+</html>

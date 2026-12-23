@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phân tích từ vựng trong văn bản – VanhFreq8D</title>
+  <meta name="description" content="Công cụ tách từ trên trình duyệt, phân ngưỡng tần suất và phân tích độ phủ từ vựng tiếng Việt dựa trên dữ liệu 8 miền VanhFreq8D." />
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" integrity="sha256-nKrJd6CvDCIpq9OX7uM0WJnEAg2ioaC3EcHMVD/jcZ0=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css" integrity="sha256-ecmcGh4Ok3+AilgWVyi37QCADwLvXvz80Q3+cUZOZ10=" crossorigin="anonymous">
+  <link href="../../assets/css/vanhfreq8d.css" rel="stylesheet" />
+
+  <style>
+    /* Tô màu trực tiếp trên văn bản theo nhóm tần suất */
+    .annotated-text-box {
+      max-height: 520px;
+      overflow-y: auto;
+      line-height: 1.95;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .tok-span {
+      padding: 0.08rem 0.22rem;
+      margin: 0 1px;
+      border-radius: 0.25rem;
+      cursor: pointer;
+      transition: filter 0.12s ease;
+    }
+
+    .tok-span:hover {
+      filter: brightness(0.92);
+      outline: 1px solid rgba(0, 0, 0, 0.25);
+    }
+
+    .tok-band-0 { background-color: #d1e7dd; color: #0f5132; } /* Rất phổ biến / Bậc A */
+    .tok-band-1 { background-color: #cfe2ff; color: #084298; } /* Phổ biến / Bậc B */
+    .tok-band-2 { background-color: #fff3cd; color: #664d03; } /* Trung bình / Bậc C */
+    .tok-band-3 { background-color: #ffe5d0; color: #984c0c; } /* Ít gặp */
+    .tok-band-4 { background-color: #f8d7da; color: #842029; } /* Hiếm */
+    .tok-band-oov { background-color: #e2e3e5; color: #41464b; border-bottom: 1px dashed #6c757d; }
+    .tok-dim { opacity: 0.22; }
+
+    /* Ô màu chú giải nhỏ */
+    .band-swatch {
+      display: inline-block;
+      width: 0.85rem;
+      height: 0.85rem;
+      border-radius: 0.2rem;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      vertical-align: -2px;
+    }
+
+    /* Thanh tỷ trọng lồng trực tiếp trong Bảng tổng hợp theo ngưỡng */
+    .band-bar-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 110px;
+    }
+
+    .band-bar-track {
+      height: 7px;
+      width: 100%;
+      background-color: var(--bs-secondary-bg);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .band-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    /* Dòng trạng thái cố định chiều cao để không gây giật giao diện */
+    .status-line-fixed {
+      min-height: 1.5rem;
+      line-height: 1.5rem;
+    }
+
+    /* Biểu đồ hồ sơ nghiêng miền dạng 7 thanh ngang gọn chiều dọc */
+    .chart-box-domain-compact {
+      position: relative;
+      height: 215px;
+      width: 100%;
+    }
+
+    /* Menu chọn nhiều ngưỡng trong bảng từ vựng */
+    .multi-band-menu {
+      min-width: 230px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    /* Khi ở chế độ Cơ bản, ẩn các khối/cột chuyên sâu */
+    #analyzer-root[data-ui-mode="basic"] .adv-only {
+      display: none !important;
+    }
+  </style>
+</head>
+<body class="bg-body-tertiary d-flex flex-column min-vh-100">
+  <!-- Thanh điều hướng dùng chung -->
+  <header class="navbar navbar-expand-lg bg-body border-bottom sticky-top" id="site-header">
+    <div class="container-fluid px-3 px-lg-4">
+      <a class="navbar-brand fw-semibold d-flex align-items-center gap-2" href="../../" id="brand-home">
+        <span>VanhFreq8D</span>
+      </a>
+
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar"
+              aria-controls="mainNavbar" aria-expanded="false" aria-label="Mở trình đơn">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="mainNavbar">
+        <ul class="nav nav-pills me-auto my-2 my-lg-0 gap-1 align-items-lg-center" id="main-nav-tabs">
+          <li class="nav-item">
+            <a class="nav-link" href="../../">
+              <i class="bi bi-table me-1"></i>Bảng tần suất
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="../../?v=compare">
+              <i class="bi bi-columns-gap me-1"></i>So sánh từ
+            </a>
+          </li>
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <i class="bi bi-journal-text me-1"></i>Chuyên đề
+            </a>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" href="../../chuyen-de/thong-ke-bien-the-i-y">Thống kê biến thể i/y</a></li>
+              <li><a class="dropdown-item" href="../../chuyen-de/thong-ke-bien-the-thanh-dieu">Thống kê biến thể thanh điệu</a></li>
+              <li><a class="dropdown-item" href="../../chuyen-de/thong-ke-ket-hop-loai-tu">Thống kê kết hợp loại từ</a></li>
+              <li><a class="dropdown-item" href="../../chuyen-de/xu-huong-tu-vung-theo-nam">Xu hướng từ vựng theo năm</a></li>
+            </ul>
+          </li>
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle active" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <i class="bi bi-tools me-1"></i>Công cụ
+            </a>
+            <ul class="dropdown-menu">
+              <li>
+                <a class="dropdown-item active" href="./" aria-current="page">
+                  Phân tích từ vựng trong văn bản
+                </a>
+              </li>
+              <li>
+                <a class="dropdown-item" href="../kiem-tra-von-tu-vung">
+                  Kiểm tra vốn từ vựng
+                </a>
+              </li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </header>
+
+  <!-- Nội dung chính -->
+  <main class="container-fluid px-3 px-lg-4 py-3 flex-grow-1" id="analyzer-root" data-ui-mode="basic">
+    <!-- Thanh tiêu đề & chuyển chế độ Cơ bản / Chuyên sâu -->
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+      <div>
+        <h1 class="h4 mb-1 fw-bold">Phân tích từ vựng trong văn bản</h1>
+        <p class="small text-body-secondary mb-0">
+          Tách từ trực tiếp trên trình duyệt, đối chiếu với bảng chỉ mục tần suất 8 miền của VanhFreq8D.
+        </p>
+      </div>
+
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="btn-group btn-group-sm" role="group" aria-label="Chế độ hiển thị">
+          <input type="radio" class="btn-check" name="uiMode" id="ui-mode-basic" value="basic" checked />
+          <label class="btn btn-outline-primary" for="ui-mode-basic">
+            <i class="bi bi-easel me-1"></i>Cơ bản
+          </label>
+          <input type="radio" class="btn-check" name="uiMode" id="ui-mode-advanced" value="advanced" />
+          <label class="btn btn-outline-primary" for="ui-mode-advanced">
+            <i class="bi bi-sliders2 me-1"></i>Chuyên sâu
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Khung nhập văn bản & tùy chọn phân tích -->
+    <div class="card mb-3">
+      <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <label for="input-text" class="form-label fw-semibold small mb-0">
+            Văn bản tiếng Việt cần phân tích
+          </label>
+          <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-clear-text">
+            <i class="bi bi-x-lg me-1"></i>Xóa văn bản
+          </button>
+        </div>
+
+        <textarea
+          class="form-control mb-3"
+          id="input-text"
+          rows="6"
+          placeholder="Dán đoạn văn, bài báo hoặc chương truyện tiếng Việt vào đây..."
+        ></textarea>
+
+        <div class="row g-2 align-items-end">
+          <!-- Thước đo phân ngưỡng -->
+          <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+            <label for="opt-grouping" class="form-label small mb-1">Cách phân ngưỡng từ vựng</label>
+            <select class="form-select form-select-sm" id="opt-grouping">
+              <option value="rank" selected>Bậc xếp hạng (Top 1k / 3k / 5k / 10k...)</option>
+              <option value="knltv">Khung năng lực tiếng Việt (KNLTV A/B/C)</option>
+              <option value="zipf" class="adv-only">Thang điểm Zipf cân bằng</option>
+              <option value="usage" class="adv-only">Ngưỡng điểm sử dụng (U)</option>
+            </select>
+          </div>
+
+          <!-- Chỉ số dùng để xét thứ hạng (khi chọn Bậc xếp hạng) -->
+          <div class="col-12 col-sm-6 col-md-4 col-lg-2 adv-only" id="opt-rank-metric-wrap">
+            <label for="opt-rank-metric" class="form-label small mb-1">Chỉ số xét hạng</label>
+            <select class="form-select form-select-sm" id="opt-rank-metric">
+              <option value="u" selected>Điểm sử dụng (U)</option>
+              <option value="f">Tần suất thô (F)</option>
+              <option value="pb">PMW cân bằng</option>
+              <option value="fa">Tần suất hiệu chỉnh (F*)</option>
+            </select>
+          </div>
+
+          <!-- Miền đối chiếu (Chuyên sâu) -->
+          <div class="col-12 col-sm-6 col-md-4 col-lg-3 adv-only">
+            <label for="opt-domain" class="form-label small mb-1">Miền ngữ liệu đối chiếu</label>
+            <select class="form-select form-select-sm" id="opt-domain">
+              <option value="0" selected>0 – Toàn ngữ liệu (8 miền)</option>
+            </select>
+          </div>
+
+          <!-- Công tắc ẩn Np/FW -->
+          <div class="col-12 col-sm-6 col-md-6 col-lg-auto">
+            <div class="form-check form-switch mb-1">
+              <input class="form-check-input" type="checkbox" role="switch" id="opt-hide-np-fw" checked />
+              <label class="form-check-label small" for="opt-hide-np-fw">
+                Ẩn danh từ riêng (<code>Np</code>) & từ ngoại ngữ (<code>FW</code>)
+              </label>
+            </div>
+          </div>
+
+          <!-- Công tắc văn bản đã tách từ sẵn (Chuyên sâu) -->
+          <div class="col-12 col-sm-6 col-md-6 col-lg-auto adv-only">
+            <div class="form-check form-switch mb-1">
+              <input class="form-check-input" type="checkbox" role="switch" id="opt-presegmented" />
+              <label class="form-check-label small" for="opt-presegmented">
+                Văn bản đã tách từ bằng <code>_</code>
+              </label>
+            </div>
+          </div>
+
+          <!-- Nút chạy phân tích -->
+          <div class="col-12 col-lg ms-lg-auto text-lg-end">
+            <button type="button" class="btn btn-primary btn-sm px-3" id="btn-analyze">
+              <i class="bi bi-play-fill me-1"></i>Phân tích văn bản
+            </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm ms-1 adv-only" id="btn-export-csv" disabled>
+              <i class="bi bi-download me-1"></i>Xuất CSV
+            </button>
+          </div>
+        </div>
+
+        <!-- Dòng trạng thái cố định chiều cao (không gây giật bố cục khi tải/xử lý) -->
+        <div class="small text-body-secondary mt-2 d-flex flex-wrap justify-content-between align-items-center gap-2 status-line-fixed">
+          <span id="input-live-stats">0 ký tự · 0 âm tiết ước tính</span>
+          <span id="inline-status" class="d-inline-flex align-items-center gap-2" role="status" aria-live="polite">
+            <span class="spinner-border spinner-border-sm text-primary d-none" id="inline-status-spinner" aria-hidden="true"></span>
+            <span id="inline-status-text">Chỉ mục từ vựng sẽ được tải tự động khi bấm Phân tích.</span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Trạng thái chưa có kết quả -->
+    <div id="empty-result-state" class="alert alert-light border small text-body-secondary">
+      Nhập hoặc dán văn bản tiếng Việt ở khung phía trên, sau đó bấm <strong>Phân tích văn bản</strong> để xem thống kê độ phủ, phân ngưỡng tần suất và văn bản tô màu.
+    </div>
+
+    <!-- Vùng kết quả phân tích -->
+    <div id="result-section" class="d-none">
+      <!-- Thanh bật/tắt nhanh các khối thống kê -->
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2 px-1">
+        <div class="d-flex flex-wrap align-items-center gap-3 small">
+          <span class="text-body-secondary fw-semibold">Hiển thị:</span>
+          <div class="form-check form-check-inline mb-0">
+            <input class="form-check-input" type="checkbox" id="toggle-panel-kpi" checked />
+            <label class="form-check-label" for="toggle-panel-kpi">Chỉ số tổng quan</label>
+          </div>
+          <div class="form-check form-check-inline mb-0">
+            <input class="form-check-input" type="checkbox" id="toggle-panel-bands" checked />
+            <label class="form-check-label" for="toggle-panel-bands">Tổng hợp theo ngưỡng</label>
+          </div>
+          <div class="form-check form-check-inline mb-0 adv-only">
+            <input class="form-check-input" type="checkbox" id="toggle-panel-domain" checked />
+            <label class="form-check-label" for="toggle-panel-domain">Hồ sơ nghiêng miền</label>
+          </div>
+        </div>
+        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" id="btn-toggle-all-stats">
+          Thu gọn tất cả thống kê
+        </button>
+      </div>
+
+      <!-- Khối 1: Chỉ số tổng quan (KPI) -->
+      <div id="panel-kpi">
+        <div class="row row-cols-2 row-cols-sm-3 row-cols-lg-6 g-2 mb-2" id="kpi-grid-basic">
+          <div class="col">
+            <div class="card h-100">
+              <div class="card-body py-2 px-3">
+                <div class="small text-body-secondary">Số lượt từ</div>
+                <div class="h5 mb-0 fw-bold kpi-value" id="kpi-tokens">0</div>
+              </div>
+            </div>
+          </div>
+          <div class="col">
+            <div class="card h-100">
+              <div class="card-body py-2 px-3">
+                <div class="small text-body-secondary">Từ vựng khác nhau</div>
+                <div class="h5 mb-0 fw-bold kpi-value" id="kpi-types">0</div>
+              </div>
+            </div>
+          </div>
+          <div class="col">
+            <div class="card h-100">
+              <div class="card-body py-2 px-3">
+                <div class="small text-body-secondary">Tỷ lệ đa dạng (TTR)</div>
+                <div class="h5 mb-0 fw-bold kpi-value" id="kpi-ttr">–</div>
+              </div>
+            </div>
+          </div>
+          <div class="col">
+            <div class="card h-100">
+              <div class="card-body py-2 px-3">
+                <div class="small text-body-secondary">Độ phủ Top 3.000 từ</div>
+                <div class="h5 mb-0 fw-bold kpi-value" id="kpi-cov-3k">–</div>
+              </div>
+            </div>
+          </div>
+          <div class="col">
+            <div class="card h-100">
+              <div class="card-body py-2 px-3">
+                <div class="small text-body-secondary">Độ phủ từ điển</div>
+                <div class="h5 mb-0 fw-bold kpi-value" id="kpi-in-dict">–</div>
+              </div>
+            </div>
+          </div>
+          <div class="col">
+            <div class="card h-100">
+              <div class="card-body py-2 px-3">
+                <div class="small text-body-secondary">Ngoài từ điển</div>
+                <div class="h5 mb-0 fw-bold kpi-value" id="kpi-oov">0</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lưới chỉ số chuyên sâu -->
+        <div class="row row-cols-2 row-cols-sm-3 row-cols-lg-6 g-2 mb-3 adv-only" id="kpi-grid-advanced">
+          <div class="col">
+            <div class="card h-100">
+              <div class="card-body py-2 px-3">
+                <div class="small text-body-secondary">MATTR (cửa sổ 100)</div>
+                <div class="h5 mb-0 fw-bold kpi-value" id="kpi-mattr">–</div>
+              </div>
+            </div>
+          </div>
+          <div class="col">
+            <div class="card h-100">
+              <div class="card-body py-2 px-3">
+                <div class="small text-body-secondary">Chỉ số Guiraud's R</div>
+                <div class="h5 mb-0 fw-bold kpi-value" id="kpi-guiraud">–</div>
+              </div>
+            </div>
+          </div>
+          <div class="col">
+            <div class="card h-100">
+              <div class="card-body py-2 px-3">
+                <div class="small text-body-secondary">Độ dài câu TB (từ)</div>
+                <div class="h5 mb-0 fw-bold kpi-value" id="kpi-sent-len">–</div>
+              </div>
+            </div>
+          </div>
+          <div class="col">
+            <div class="card h-100">
+              <div class="card-body py-2 px-3">
+                <div class="small text-body-secondary">Tỷ lệ từ nhiều tiết</div>
+                <div class="h5 mb-0 fw-bold kpi-value" id="kpi-multi-syl">–</div>
+              </div>
+            </div>
+          </div>
+          <div class="col">
+            <div class="card h-100">
+              <div class="card-body py-2 px-3">
+                <div class="small text-body-secondary">Zipf TB theo lượt từ</div>
+                <div class="h5 mb-0 fw-bold kpi-value" id="kpi-avg-zipf">–</div>
+              </div>
+            </div>
+          </div>
+          <div class="col">
+            <div class="card h-100">
+              <div class="card-body py-2 px-3">
+                <div class="small text-body-secondary">Miền nghiêng nhất</div>
+                <div class="h6 mb-0 fw-bold text-truncate" id="kpi-top-domain">–</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Khối 2: Bảng tổng hợp theo ngưỡng (gộp sẵn biểu đồ thanh ngang) -->
+      <div class="card mb-3" id="panel-bands">
+        <div class="card-header bg-body py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <span class="fw-semibold small">Tổng hợp theo ngưỡng tần suất</span>
+          <span class="small text-body-secondary">
+            Bấm vào từng dòng để bật/tắt lọc đa ngưỡng · Thanh đậm: <strong>% lượt từ</strong>, thanh nhạt: <strong>% từ vựng</strong>
+          </span>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-striped table-hover align-middle mb-0 small" id="band-summary-table">
+            <thead>
+              <tr>
+                <th>Ngưỡng</th>
+                <th class="text-end">Lượt từ</th>
+                <th class="text-end">% lượt từ</th>
+                <th class="text-end">Số từ vựng</th>
+                <th class="text-end">% từ vựng</th>
+                <th style="width: 30%;">Tỷ trọng (% lượt từ / % từ vựng)</th>
+              </tr>
+            </thead>
+            <tbody class="table-group-divider"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Khối 3: Hồ sơ nghiêng miền (7 thanh ngang xếp chồng 100%, chuyên sâu) -->
+      <div class="card mb-3 adv-only" id="panel-domain">
+        <div class="card-header bg-body py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <span class="fw-semibold small">Hồ sơ nghiêng miền theo ngưỡng từ vựng (7 thanh ngang – 8 miền)</span>
+          <span class="small text-body-secondary">Mỗi thanh là tỷ trọng 100% giữa 8 miền của từng nhóm ngưỡng và Tổng cộng</span>
+        </div>
+        <div class="card-body py-2 px-3">
+          <div class="chart-box-domain-compact">
+            <canvas id="chart-domain-profile"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Văn bản tô màu trực tiếp & Bảng từ vựng chi tiết -->
+      <div class="row g-3">
+        <!-- Cột trái: Văn bản tô màu -->
+        <div class="col-12 col-xl-6">
+          <div class="card h-100">
+            <div class="card-header bg-body py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <span class="fw-semibold small">Văn bản đã tách từ & tô màu</span>
+              <span class="small text-body-secondary" id="highlight-filter-label">Đang hiện tất cả ngưỡng</span>
+            </div>
+            <div class="card-body">
+              <div class="d-flex flex-wrap gap-2 mb-2 small" id="band-legend-chips"></div>
+              <div class="border rounded p-3 bg-body annotated-text-box" id="annotated-text-output"></div>
+              <div class="small text-body-secondary mt-2" id="token-inspector-bar">
+                Bấm vào một từ trong văn bản để xem chỉ số tần suất và mở hồ sơ chi tiết.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cột phải: Bảng danh sách từ vựng -->
+        <div class="col-12 col-xl-6">
+          <div class="card h-100">
+            <div class="card-header bg-body py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <span class="fw-semibold small">Danh sách từ vựng trong văn bản</span>
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <input type="search" class="form-control form-control-sm" id="word-table-search"
+                       placeholder="Lọc từ..." style="width: 135px;" autocomplete="off" />
+
+                <!-- Dropdown chọn nhiều ngưỡng -->
+                <div class="dropdown">
+                  <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button"
+                          id="word-table-band-dropdown-btn" data-bs-toggle="dropdown"
+                          data-bs-auto-close="outside" aria-expanded="false">
+                    Mọi ngưỡng
+                  </button>
+                  <div class="dropdown-menu dropdown-menu-end p-2 multi-band-menu" id="word-table-band-menu">
+                    <!-- JS sinh danh sách checkbox tại đây -->
+                  </div>
+                </div>
+
+                <button type="button" class="btn btn-outline-secondary btn-sm d-none" id="btn-clear-band-filter">
+                  Bỏ lọc
+                </button>
+              </div>
+            </div>
+
+            <div class="table-responsive table-sub-scroll" style="max-height: 520px;">
+              <table class="table table-striped table-hover align-middle mb-0 small" id="word-list-table">
+                <thead class="sticky-top">
+                  <tr>
+                    <th class="sortable-col" data-sort="w">Từ</th>
+                    <th class="text-end sortable-col" data-sort="cnt">SL</th>
+                    <th class="text-end sortable-col" data-sort="pct">%</th>
+                    <th class="text-end sortable-col" data-sort="rank">Hạng</th>
+                    <th class="sortable-col" data-sort="band">Ngưỡng</th>
+                    <th class="text-end sortable-col adv-only" data-sort="u">Điểm U</th>
+                    <th class="text-end sortable-col adv-only" data-sort="zb">Zipf</th>
+                    <th class="text-end sortable-col adv-only" data-sort="dd">PB liên miền</th>
+                    <th class="text-end sortable-col adv-only" data-sort="jd">Juilland D</th>
+                    <th class="adv-only">Nhãn</th>
+                  </tr>
+                </thead>
+                <tbody class="table-group-divider"></tbody>
+              </table>
+            </div>
+
+            <div class="card-footer bg-body d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+              <div class="small text-body-secondary" id="pagination-info">Trang 1 / 1</div>
+              <nav aria-label="Phân trang danh sách từ">
+                <ul class="pagination pagination-sm mb-0" id="pagination-controls"></ul>
+              </nav>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Chân trang dùng chung (có sẵn nội dung mặc định, nạp lại từ part/footer.html khi tải) -->
+  <footer class="site-footer bg-body border-top mt-auto py-3 text-body-secondary"
+          id="site-footer" data-footer-default="1" data-footer-src="../../part/footer.html">
+    <div class="container-fluid px-3 px-lg-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <span><strong>VanhFreq8D</strong> – Từ điển tần suất tiếng Việt 8 miền</span>
+    </div>
+  </footer>
+
+  <!-- Bootstrap JS Bundle & Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js" integrity="sha256-qnKBpGsr7nLVfYf3EP99TghbbERoGw63lVbdJRPJbqg=" crossorigin="anonymous"></script>
+
+  <!-- Mô-đun xử lý công cụ phân tích từ vựng -->
+  <script type="module" src="./js/text_lexical_analyze_tool.js"></script>
+</body>
+</html>

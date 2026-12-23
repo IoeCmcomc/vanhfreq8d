@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thống kê kết hợp loại từ (Nc) – VanhFreq8D</title>
+  <meta name="description" content="Tra cứu tương tác và thống kê năng sản, cạnh tranh, kết hợp Nc + V/A và độ tương đồng Jaccard của danh từ chỉ loại tiếng Việt trong VanhFreq8D." />
+  <link crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" integrity="sha256-nKrJd6CvDCIpq9OX7uM0WJnEAg2ioaC3EcHMVD/jcZ0=" rel="stylesheet"/>
+  <link crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css" integrity="sha256-ecmcGh4Ok3+AilgWVyi37QCADwLvXvz80Q3+cUZOZ10=" rel="stylesheet"/>
+  <link href="../../assets/css/vanhfreq8d.css" rel="stylesheet">
+<script async="" copy-to="all" src="https://www.googletagmanager.com/gtm.js?id=G-0SBJVQ9F88"></script>
+<script copy-to="all">
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
+</link>
+  <style>
+    .comp-bar-wrap {
+          width: 100%;
+          min-width: 96px;
+          max-width: 140px;
+          height: 12px;
+          background-color: var(--bs-secondary-bg);
+          border-radius: 999px;
+          overflow: hidden;
+          display: inline-flex;
+          vertical-align: middle;
+        }
+        .comp-bar-seg {
+          height: 100%;
+        }
+        .collex-bar-wrap {
+          width: 100%;
+          min-width: 84px;
+          max-width: 120px;
+          height: 10px;
+          background-color: var(--bs-secondary-bg);
+          border-radius: 999px;
+          overflow: hidden;
+          display: inline-flex;
+          vertical-align: middle;
+        }
+        .collex-bar-a {
+          background-color: #0d6efd;
+          height: 100%;
+        }
+        .collex-bar-b {
+          background-color: #f59e0b;
+          height: 100%;
+        }
+        .section-anchor {
+          scroll-margin-top: 1rem;
+        }
+        @media (min-width: 992px) {
+          .filter-sticky-bar {
+            position: sticky;
+            top: 0;
+            z-index: 1020;
+          }
+          .section-anchor {
+            scroll-margin-top: 5.5rem;
+          }
+        }
+  </style>
+</head>
+<body class="bg-body-tertiary d-flex flex-column min-vh-100">
+
+  <header class="navbar navbar-expand-lg bg-body border-bottom sticky-top" id="site-header">
+<div class="container-fluid px-3 px-lg-4">
+<a class="navbar-brand fw-semibold d-flex align-items-center gap-2" href="../../" id="brand-home">
+<span>VanhFreq8D</span>
+</a>
+<button aria-controls="mainNavbar" aria-expanded="false" aria-label="Mở trình đơn" class="navbar-toggler" data-bs-target="#mainNavbar" data-bs-toggle="collapse" type="button">
+<span class="navbar-toggler-icon"></span>
+</button>
+<div class="collapse navbar-collapse" id="mainNavbar">
+<ul class="nav nav-pills me-auto my-2 my-lg-0 gap-1 align-items-lg-center" id="main-nav-tabs">
+<li class="nav-item">
+<a class="nav-link" data-view="table" href="../../" id="nav-tab-table">
+<i class="bi bi-table me-1"></i>Bảng tần suất
+            </a>
+</li>
+<li class="nav-item">
+<a class="nav-link" data-view="compare" href="../../?v=compare" id="nav-tab-compare">
+<i class="bi bi-columns-gap me-1"></i>So sánh từ
+              
+</a>
+</li>
+<!-- Nhóm bảng chọn mở rộng cho các trang chuyên đề & công cụ sau này -->
+<li class="nav-item dropdown" id="nav-group-topics">
+<a aria-expanded="false" class="nav-link dropdown-toggle active" data-bs-toggle="dropdown" href="#" role="button">
+<i class="bi bi-journal-text me-1"></i>Chuyên đề
+            </a>
+<ul class="dropdown-menu" id="nav-topics-menu">
+<li>
+<a class="dropdown-item" href="../thong-ke-bien-the-i-y/">
+                  Thống kê biến thể i/y
+                </a>
+</li>
+<li>
+<a class="dropdown-item" href="../thong-ke-bien-the-thanh-dieu/">
+                  Thống kê biến thể thanh điệu
+                </a>
+</li>
+<li>
+<a class="dropdown-item active" href="../thong-ke-ket-hop-loai-tu/">
+                  Thống kê kết hợp loại từ
+                </a>
+</li>
+<li>
+<a class="dropdown-item" href="../xu-huong-tu-vung-theo-nam/">
+                  Xu hướng từ vựng theo năm
+                </a>
+</li>
+</ul>
+</li>
+<li class="nav-item dropdown" id="nav-group-tools">
+<a aria-expanded="false" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" href="#" role="button">
+<i class="bi bi-tools me-1"></i>Công cụ
+            </a>
+<ul class="dropdown-menu" id="nav-tools-menu">
+<li>
+<a class="dropdown-item" href="../../cong-cu/phan-tich-tu-vung-trong-van-ban">
+                  Phân tích từ vựng trong văn bản
+                </a>
+</li>
+<li>
+<a class="dropdown-item" href="../../cong-cu/kiem-tra-von-tu-vung">
+                  Kiểm tra vốn từ vựng
+                </a>
+</li>
+</ul>
+</li>
+</ul>
+</div>
+</div>
+</header>
+
+  <div class="container-fluid px-3 px-lg-4" id="topic-alert-container">
+    <div class="alert alert-light border d-flex align-items-center gap-2 mt-3 mb-0" id="topic-loading-banner" role="status">
+      <div class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></div>
+      <span id="topic-loading-msg">Đang nạp dữ liệu thống kê kết hợp loại từ (Nc)...</span>
+    </div>
+  </div>
+
+  <main class="container-fluid px-2 px-sm-3 px-lg-4 py-3 flex-grow-1">
+  <!-- Giới thiệu, giải thích nhãn từ loại & quy ước đọc số liệu -->
+  <div class="card mb-3">
+    <div class="card-body py-3 px-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+        <div>
+          <h1 class="h4 fw-bold mb-1">Thống kê kết hợp loại từ (<code>Nc</code>) trong VanhFreq8D</h1>
+          <p class="small text-body-secondary mb-0">
+            Tra cứu tương tác và phân tích năng sản, sự cạnh tranh, kết hợp giữa loại từ với động từ/tính từ và độ tương đồng tập danh từ giữa các danh từ chỉ loại tiếng Việt.
+          </p>
+        </div>
+        <span class="badge text-bg-light border small" id="meta-generated-at"></span>
+      </div>
+
+      <div class="alert alert-light border py-2 px-3 small mb-2">
+        <strong>Giải thích nhãn từ loại:</strong>
+        <span class="ms-1"><code>Nc</code>: danh từ chỉ loại (<em>con, cái, chiếc, bức...</em>)</span> ·
+        <span><code>N</code>: danh từ chung</span> ·
+        <span><code>V</code>: động từ</span> ·
+        <span><code>A</code>: tính từ</span>.
+      </div>
+
+      <div class="alert alert-info py-2 px-3 small mb-0">
+        <strong>Lưu ý đọc số liệu:</strong>
+        <ul class="mb-0 ps-3">
+          <li>Dữ liệu nền lấy từ kết hợp liền kề gồm loại từ đi trước danh từ, động từ hoặc tính từ trên toàn ngữ liệu (đã lọc theo tần suất và số tài liệu tối thiểu).</li>
+          <li>Ở chế độ <strong>Gộp từ loại (POS)</strong>, các thực từ đích cùng mặt chữ sẽ được gộp theo ánh xạ của hệ thống; các cột <strong>Số tài liệu</strong> và <strong>Tần suất TB/tài liệu</strong> sẽ tự động ẩn để tránh cộng trùng tài liệu.</li>
+          <li>Các ký hiệu thống kê trong bảng đều có chú giải ngắn khi di chuột hoặc chạm giữ vào tiêu đề cột.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Thống kê sơ bộ (KPI) -->
+  <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-2 mb-3" id="kpi-cards-row"></div>
+
+  <!-- Thanh bộ lọc dùng chung (chỉ cố định trên màn hình >= 992px để tiết kiệm diện tích trên di động) -->
+  <div class="card mb-3 filter-sticky-bar shadow-sm">
+    <div class="card-body py-2 px-3">
+      <div class="row g-2 align-items-end">
+        <div class="col-12 col-sm-6 col-md-4 col-xl-2">
+          <label class="form-label small mb-1" for="global-nc-tier">Phạm vi loại từ (<code>Nc</code>)</label>
+          <select class="form-select form-select-sm" id="global-nc-tier">
+            <option value="std" selected>Chỉ loại từ chuẩn</option>
+            <option value="std_starred">Thêm loại từ chờ duyệt (*)</option>
+            <option value="all">Thêm ngoài danh sách / tắt</option>
+          </select>
+        </div>
+
+        <div class="col-12 col-sm-6 col-md-4 col-xl-2">
+          <label class="form-label small mb-1 d-block">Chế độ từ loại đích</label>
+          <div class="btn-group btn-group-sm w-100" role="group" aria-label="Chế độ tách hoặc gộp từ loại">
+            <input type="radio" class="btn-check" name="global-pos-mode" id="pos-mode-split" value="split" checked />
+            <label class="btn btn-outline-primary" for="pos-mode-split">Tách từ loại</label>
+
+            <input type="radio" class="btn-check" name="global-pos-mode" id="pos-mode-merged" value="merged" />
+            <label class="btn btn-outline-primary" for="pos-mode-merged">Gộp từ loại</label>
+          </div>
+        </div>
+
+        <div class="col-6 col-sm-6 col-md-2 col-xl-1">
+          <label class="form-label small mb-1 text-nowrap" for="global-min-count">Tần suất ≥</label>
+          <input type="number" class="form-control form-control-sm num-col" id="global-min-count" min="1" step="1" value="5" />
+        </div>
+
+        <div class="col-6 col-sm-6 col-md-2 col-xl-1">
+          <label class="form-label small mb-1 text-nowrap" for="global-min-docs">Số tài liệu ≥</label>
+          <input type="number" class="form-control form-control-sm num-col" id="global-min-docs" min="1" step="1" value="3" />
+        </div>
+
+        <div class="col-12 col-xl-6">
+          <div class="d-flex flex-column flex-sm-row flex-wrap gap-2 gap-sm-3 align-items-start align-items-sm-center small pt-1">
+            <div class="form-check form-switch mb-0">
+              <input class="form-check-input" type="checkbox" role="switch" id="global-include-kin" checked />
+              <label class="form-check-label" for="global-include-kin">Gồm nhóm thân tộc / chỉ người</label>
+            </div>
+            <div class="form-check form-switch mb-0">
+              <input class="form-check-input" type="checkbox" role="switch" id="global-include-common" checked />
+              <label class="form-check-label" for="global-include-common" title="cái, con, chiếc, loại, việc, sự">Gồm loại từ thông dụng</label>
+            </div>
+            <div class="form-check form-switch mb-0">
+              <input class="form-check-input" type="checkbox" role="switch" id="global-block-kin-va" checked />
+              <label class="form-check-label" for="global-block-kin-va">Chặn động từ, tính từ sau nhóm thân tộc / chỉ người</label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MỤC 1: TRA CỨU TƯƠNG TÁC -->
+  <section class="card mb-3 section-anchor" id="sec-lookup">
+    <div class="card-header bg-body py-2 d-flex flex-column flex-md-row justify-content-between align-items-stretch align-items-md-center gap-2">
+      <h2 class="h6 fw-semibold mb-0">1. Tra cứu tương tác (tùy chọn danh từ, động từ, tính từ hoặc gộp từ loại)</h2>
+      <div class="btn-group btn-group-sm align-self-start align-self-md-auto" role="group" aria-label="Chế độ tra cứu">
+        <input type="radio" class="btn-check" name="lookup-direction" id="lookup-dir-nc" value="nc_to_w" checked />
+        <label class="btn btn-outline-primary" for="lookup-dir-nc">Tìm theo loại từ</label>
+
+        <input type="radio" class="btn-check" name="lookup-direction" id="lookup-dir-w" value="w_to_nc" />
+        <label class="btn btn-outline-primary" for="lookup-dir-w">Tìm theo thực từ chính</label>
+      </div>
+    </div>
+
+    <div class="card-body px-2 px-sm-3">
+      <!-- Bảng điều khiển nhánh Tìm theo loại từ -->
+      <div class="row g-2 align-items-end mb-2" id="lookup-controls-nc">
+        <div class="col-12 col-md-5">
+          <label class="form-label small mb-1" for="lookup-nc-input">
+            Nhập 1 hoặc nhiều loại từ (cách nhau bằng dấu phẩy)
+          </label>
+          <input type="text" class="form-control form-control-sm" id="lookup-nc-input"
+                 placeholder="VD: bức, tấm  hoặc  quả, trái" autocomplete="off" list="datalist-nc" />
+          <datalist id="datalist-nc"></datalist>
+        </div>
+
+        <div class="col-6 col-md-3">
+          <label class="form-label small mb-1" for="lookup-nc-op">Phép toán tập hợp</label>
+          <select class="form-select form-select-sm" id="lookup-nc-op">
+            <option value="AND" selected>VÀ / AND (giao tập)</option>
+            <option value="OR">HOẶC / OR (hợp tập)</option>
+          </select>
+        </div>
+
+        <div class="col-6 col-md-2">
+          <label class="form-label small mb-1" for="lookup-pos-filter">Từ loại đích</label>
+          <select class="form-select form-select-sm" id="lookup-pos-filter">
+            <option value="ALL" selected>Tất cả (danh, động, tính từ)</option>
+            <option value="N">Chỉ danh từ (N)</option>
+            <option value="V">Chỉ động từ (V)</option>
+            <option value="A">Chỉ tính từ (A)</option>
+          </select>
+        </div>
+
+        <div class="col-12 col-md-2 d-grid">
+          <button type="button" class="btn btn-sm btn-primary" id="btn-run-lookup">Tra cứu</button>
+        </div>
+      </div>
+
+      <!-- Bảng điều khiển nhánh Tìm theo thực từ chính -->
+      <div class="row g-2 align-items-end mb-2 d-none" id="lookup-controls-w">
+        <div class="col-12 col-md-7">
+          <label class="form-label small mb-1" for="lookup-w-input">
+            Nhập 1 hoặc nhiều thực từ chính (cách nhau bằng dấu phẩy)
+          </label>
+          <input type="text" class="form-control form-control-sm" id="lookup-w-input"
+                 placeholder="VD: ảnh, tranh, thư, bóng..." autocomplete="off" />
+        </div>
+
+        <div class="col-6 col-md-3">
+          <label class="form-label small mb-1" for="lookup-w-pos-filter">Từ loại đích</label>
+          <select class="form-select form-select-sm" id="lookup-w-pos-filter">
+            <option value="ALL" selected>Tất cả (danh, động, tính từ)</option>
+            <option value="N">Chỉ danh từ (N)</option>
+            <option value="V">Chỉ động từ (V)</option>
+            <option value="A">Chỉ tính từ (A)</option>
+          </select>
+        </div>
+
+        <div class="col-6 col-md-2 d-grid">
+          <button type="button" class="btn btn-sm btn-primary" id="btn-run-lookup-w">Tra cứu</button>
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 small">
+        <div class="text-body-secondary" id="lookup-summary-text">Nhập từ khóa và nhấn Tra cứu để xem kết quả.</div>
+        <div class="d-flex align-items-center gap-2">
+          <label for="lookup-page-size" class="text-body-secondary mb-0">Số dòng:</label>
+          <select class="form-select form-select-sm w-auto" id="lookup-page-size">
+            <option value="50" selected>50</option>
+            <option value="100">100</option>
+            <option value="250">250</option>
+            <option value="ALL">Tất cả</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Khung phân tích Ngữ vị phân biệt (chỉ hiện khi giao tập AND đúng 2 loại từ) -->
+      <div class="alert alert-light border py-2 px-3 small mb-2 d-none" id="collex-box">
+        <div class="fw-semibold mb-1">
+          Phân tích ngữ vị phân biệt (so sánh trực tiếp 2 loại từ):
+          <span class="text-primary" id="collex-pair-label"></span>
+        </div>
+        <div class="text-body-secondary mb-2">
+          Xếp hạng theo kiểm định log-likelihood (<span class="font-monospace">G²</span>: mức độ khác biệt thống kê, càng cao càng phân biệt rõ) và <span class="font-monospace">log(OR)</span> (logarit tỷ số chênh: dương nghiêng về loại từ A – màu xanh, âm nghiêng về loại từ B – màu cam).
+        </div>
+        <div class="table-responsive table-sub-scroll">
+          <table class="table table-sm table-striped table-hover align-middle mb-0 small" id="collex-table">
+            <thead class="sticky-top">
+              <tr>
+                <th>Thực từ chính</th>
+                <th>Từ loại (danh/động/tính từ)</th>
+                <th class="text-end" id="collex-th-a">Tần suất bên A</th>
+                <th class="text-end" id="collex-th-b">Tần suất bên B</th>
+                <th>Tỷ trọng A / B</th>
+                <th class="text-end num-col" title="Kiểm định log-likelihood từ bảng 2×2; giá trị càng lớn thì mức độ phân biệt càng rõ">G²</th>
+                <th class="text-end num-col" title="Logarit tỷ số chênh (odds ratio): dương nghiêng về A, âm nghiêng về B">log(OR)</th>
+                <th>Nghiêng về</th>
+              </tr>
+            </thead>
+            <tbody class="table-group-divider" id="collex-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Bảng kết quả tra cứu chính -->
+      <div class="table-responsive table-scroll-wrap border rounded">
+        <table class="table table-striped table-hover align-middle mb-0 small" id="lookup-table">
+          <thead class="sticky-top" id="lookup-thead"></thead>
+          <tbody class="table-group-divider" id="lookup-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card-footer bg-body d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 py-2">
+      <div class="small text-body-secondary" id="lookup-pagination-info">Trang 1 / 1</div>
+      <nav aria-label="Phân trang kết quả tra cứu">
+        <ul class="pagination pagination-sm mb-0 flex-wrap justify-content-center" id="lookup-pagination"></ul>
+      </nav>
+    </div>
+  </section>
+
+  <!-- MỤC 2: TỔNG QUAN NĂNG SẢN LOẠI TỪ -->
+  <section class="card mb-3 section-anchor" id="sec-overview">
+    <div class="card-header bg-body py-2 d-flex flex-column flex-md-row justify-content-between align-items-stretch align-items-md-center gap-2">
+      <h2 class="h6 fw-semibold mb-0">2. Tổng quan năng sản loại từ (xét loại từ đi với danh từ, động từ, tính từ)</h2>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <input type="search" class="form-control form-control-sm flex-grow-1 flex-md-grow-0 w-auto" id="overview-search"
+               placeholder="Lọc loại từ..." autocomplete="off" />
+        <select class="form-select form-select-sm w-auto" id="overview-page-size">
+          <option value="25">25</option>
+          <option value="50" selected>50</option>
+          <option value="100">100</option>
+          <option value="ALL">Tất cả</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card-body pb-2 pt-2 px-2 px-sm-3">
+      <div class="small text-body-secondary mb-2" id="overview-summary-text"></div>
+      <div class="table-responsive table-scroll-wrap border rounded">
+        <table class="table table-striped table-hover align-middle mb-0 small" id="overview-table">
+          <thead class="sticky-top">
+            <tr>
+              <th class="text-end num-col">#</th>
+              <th class="sortable-col" data-sort="w">Loại từ (<code>Nc</code>)</th>
+              <th class="text-end sortable-col num-col" data-sort="num_targets" title="Số thực từ khác nhau (Type, ký hiệu V) đi kèm loại từ này">Số từ đích (V)</th>
+              <th class="text-end sortable-col num-col" data-sort="total_colloc" title="Tổng số lần xuất hiện kết hợp (Token, ký hiệu N)">Tổng lượt (N)</th>
+              <th class="text-end sortable-col num-col" data-sort="entropy" title="Entropy Shannon (bit): càng thấp thì càng chuyên biệt, càng cao thì càng phân bố đều trên nhiều từ">Entropy (bit)</th>
+              <th class="text-end sortable-col num-col" data-sort="ttr" title="Tỷ số giữa số từ đích khác nhau và tổng lượt kết hợp (V / N)">Tỷ số V / N</th>
+              <th class="text-end sortable-col num-col" data-sort="tail_ratio" title="Tỷ lệ phần trăm các từ đích có tần suất nằm sát ngưỡng cắt tối thiểu (gợi ý mức độ kết hợp mở)">Tỷ lệ đuôi thấp</th>
+              <th class="text-end sortable-col num-col" data-sort="pct_n" title="Tỷ trọng lượt kết hợp với danh từ chung (N)">% danh từ</th>
+              <th class="text-end sortable-col num-col" data-sort="pct_v" title="Tỷ trọng lượt kết hợp với động từ (V)">% động từ</th>
+              <th class="text-end sortable-col num-col" data-sort="pct_a" title="Tỷ trọng lượt kết hợp với tính từ (A)">% tính từ</th>
+              <th class="text-end sortable-col num-col col-doc-only" data-sort="med_tf_doc" title="Trung vị số lần lặp của cặp từ trên mỗi tài liệu (tần suất chia số tài liệu)">Trung vị lặp/tài liệu</th>
+            </tr>
+          </thead>
+          <tbody class="table-group-divider" id="overview-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card-footer bg-body d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 py-2">
+      <div class="small text-body-secondary" id="overview-pagination-info">Trang 1 / 1</div>
+      <nav aria-label="Phân trang bảng tổng quan năng sản">
+        <ul class="pagination pagination-sm mb-0 flex-wrap justify-content-center" id="overview-pagination"></ul>
+      </nav>
+    </div>
+  </section>
+
+  <!-- MỤC 3: CẠNH TRANH LOẠI TỪ TRƯỚC DANH TỪ -->
+  <section class="card mb-3 section-anchor" id="sec-compete">
+    <div class="card-header bg-body py-2 d-flex flex-column flex-lg-row justify-content-between align-items-stretch align-items-lg-center gap-2">
+      <h2 class="h6 fw-semibold mb-0">3. Cạnh tranh loại từ trước danh từ (chỉ xét loại từ đi với danh từ)</h2>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <input type="search" class="form-control form-control-sm flex-grow-1 flex-sm-grow-0 w-auto" id="compete-search"
+               placeholder="Lọc danh từ đích..." autocomplete="off" />
+        <div class="d-flex align-items-center gap-1">
+          <label class="small text-body-secondary mb-0 text-nowrap" for="compete-min-total">Tổng lượt ≥</label>
+          <input type="number" class="form-control form-control-sm num-col" style="width: 82px;" id="compete-min-total" min="20" step="100" value="2000" />
+        </div>
+        <div class="d-flex align-items-center gap-1">
+          <label class="small text-body-secondary mb-0 text-nowrap" for="compete-min-p2" title="Tỷ trọng tối thiểu của loại từ đứng thứ hai">p2 ≥</label>
+          <input type="number" class="form-control form-control-sm num-col" style="width: 68px;" id="compete-min-p2" min="0.05" max="0.5" step="0.05" value="0.15" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card-body pb-2 pt-2 px-2 px-sm-3">
+      <div class="small text-body-secondary mb-2" id="compete-summary-text">
+        Chú giải: <strong>p1, p2</strong> là tỷ trọng lượt xuất hiện của loại từ đứng thứ nhất và thứ hai trước cùng một danh từ. <strong>Điểm cạnh tranh</strong> = Tổng lượt × (p2 / p1). Mẹo: tắt công tắc <em>Gồm loại từ thông dụng</em> trên thanh lọc để làm rõ cạnh tranh giữa các loại từ chuyên biệt.
+      </div>
+      <div class="table-responsive table-scroll-wrap border rounded">
+        <table class="table table-striped table-hover align-middle mb-0 small" id="compete-table">
+          <thead class="sticky-top">
+            <tr>
+              <th class="text-end num-col">#</th>
+              <th>Danh từ đích (<code>N</code>)</th>
+              <th class="text-end num-col">Tổng lượt</th>
+              <th>Tỷ trọng các loại từ</th>
+              <th class="text-end num-col" title="Tỷ trọng của loại từ đứng thứ nhất">p1 (hạng 1)</th>
+              <th class="text-end num-col" title="Tỷ trọng của loại từ đứng thứ hai">p2 (hạng 2)</th>
+              <th class="text-end num-col" title="Điểm xếp hạng = Tổng lượt × (p2 / p1); càng cao khi vừa phổ biến vừa cạnh tranh sát nút">Điểm cạnh tranh</th>
+              <th>Các loại từ hàng đầu</th>
+            </tr>
+          </thead>
+          <tbody class="table-group-divider" id="compete-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card-footer bg-body d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 py-2">
+      <div class="small text-body-secondary" id="compete-pagination-info">Trang 1 / 1</div>
+      <nav aria-label="Phân trang bảng cạnh tranh loại từ">
+        <ul class="pagination pagination-sm mb-0 flex-wrap justify-content-center" id="compete-pagination"></ul>
+      </nav>
+    </div>
+  </section>
+
+  <!-- MỤC 4: KẾT HỢP LOẠI TỪ VỚI ĐỘNG TỪ / TÍNH TỪ -->
+  <section class="card mb-3 section-anchor" id="sec-va">
+    <div class="card-header bg-body py-2 d-flex flex-column flex-lg-row justify-content-between align-items-stretch align-items-lg-center gap-2">
+      <h2 class="h6 fw-semibold mb-0">4. Kết hợp loại từ với động từ và tính từ (danh hóa & sắc thái, chỉ xét động từ và tính từ)</h2>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <select class="form-select form-select-sm w-auto" id="va-pos-filter">
+          <option value="ALL" selected>Cả động từ và tính từ</option>
+          <option value="V">Chỉ động từ (V)</option>
+          <option value="A">Chỉ tính từ (A)</option>
+        </select>
+        <input type="search" class="form-control form-control-sm flex-grow-1 flex-sm-grow-0 w-auto" id="va-search"
+               placeholder="Lọc loại từ hoặc động/tính từ..." autocomplete="off" />
+        <div class="d-flex align-items-center gap-1">
+          <label class="small text-body-secondary mb-0 text-nowrap" for="va-min-count">Tần suất ≥</label>
+          <input type="number" class="form-control form-control-sm num-col" style="width: 72px;" id="va-min-count" min="5" step="5" value="20" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card-body pb-2 pt-2 px-2 px-sm-3">
+      <div class="small text-body-secondary mb-2" id="va-summary-text">
+        Chú giải: <strong>logDice</strong> đo độ gắn kết hai chiều; <strong>P(đích|loại từ)</strong> và <strong>P(loại từ|đích)</strong> là xác suất có điều kiện; <strong>ΔP</strong> là xác suất có điều kiện sau khi trừ đi tỷ lệ nền của từ còn lại (giúp tách độ hút thực sự khỏi từ quá phổ biến).
+      </div>
+      <div class="table-responsive table-scroll-wrap border rounded">
+        <table class="table table-striped table-hover align-middle mb-0 small" id="va-table">
+          <thead class="sticky-top">
+            <tr>
+              <th class="text-end num-col">#</th>
+              <th>Loại từ (<code>Nc</code>)</th>
+              <th>Động / tính từ đích</th>
+              <th>Từ loại (<code>V/A</code>)</th>
+              <th class="text-end num-col">Tần suất</th>
+              <th class="text-end num-col col-doc-only">Số tài liệu</th>
+              <th class="text-end num-col col-doc-only" title="Số lần lặp trung bình trên mỗi tài liệu (Tần suất / Số tài liệu)">Lặp/tài liệu</th>
+              <th class="text-end num-col" title="Điểm gắn kết đối xứng logDice (thang tối đa 14)">logDice</th>
+              <th class="text-end num-col" title="Xác suất gặp từ đích W khi đã gặp loại từ Nc">P(W|Nc)</th>
+              <th class="text-end num-col" title="Xác suất gặp loại từ Nc khi đã gặp từ đích W">P(Nc|W)</th>
+              <th class="text-end num-col" title="Chênh lệch xác suất: P(W|Nc) − P(W|không phải Nc)">ΔP<sub>Nc→W</sub></th>
+              <th class="text-end num-col" title="Chênh lệch xác suất: P(Nc|W) − P(Nc|không phải W)">ΔP<sub>W→Nc</sub></th>
+            </tr>
+          </thead>
+          <tbody class="table-group-divider" id="va-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card-footer bg-body d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 py-2">
+      <div class="small text-body-secondary" id="va-pagination-info">Trang 1 / 1</div>
+      <nav aria-label="Phân trang bảng kết hợp loại từ với động từ và tính từ">
+        <ul class="pagination pagination-sm mb-0 flex-wrap justify-content-center" id="va-pagination"></ul>
+      </nav>
+    </div>
+  </section>
+
+  <!-- MỤC 5: TƯƠNG ĐỒNG TẬP DANH TỪ GIỮA CÁC LOẠI TỪ -->
+  <section class="card mb-3 section-anchor" id="sec-jaccard">
+    <div class="card-header bg-body py-2 d-flex flex-column flex-lg-row justify-content-between align-items-stretch align-items-lg-center gap-2">
+      <h2 class="h6 fw-semibold mb-0">5. Tương đồng tập danh từ giữa các loại từ (chỉ số Jaccard, chỉ xét loại từ đi với danh từ)</h2>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <input type="search" class="form-control form-control-sm flex-grow-1 flex-sm-grow-0 w-auto" id="jaccard-search"
+               placeholder="Lọc loại từ..." autocomplete="off" />
+        <div class="d-flex align-items-center gap-1">
+          <label class="small text-body-secondary mb-0 text-nowrap" for="jaccard-top-k" title="Số danh từ phổ biến nhất lấy làm tập đại diện cho mỗi loại từ">Top danh từ</label>
+          <input type="number" class="form-control form-control-sm num-col" style="width: 72px;" id="jaccard-top-k" min="20" max="500" step="10" value="100" />
+        </div>
+        <div class="d-flex align-items-center gap-1">
+          <label class="small text-body-secondary mb-0 text-nowrap" for="jaccard-min-shared">Dùng chung ≥</label>
+          <input type="number" class="form-control form-control-sm num-col" style="width: 68px;" id="jaccard-min-shared" min="2" step="1" value="8" />
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-primary" id="btn-recalc-jaccard">Tính lại</button>
+      </div>
+    </div>
+
+    <div class="card-body pb-2 pt-2 px-2 px-sm-3">
+      <div class="small text-body-secondary mb-2" id="jaccard-summary-text">
+        Chú giải: <strong>|T1|, |T2|</strong> là số danh từ trong tập đại diện của loại từ 1 và 2. <strong>Jaccard</strong> = (số từ dùng chung) / (số từ trong hợp hai tập), nằm từ 0 đến 1.
+      </div>
+      <div class="table-responsive table-scroll-wrap border rounded">
+        <table class="table table-striped table-hover align-middle mb-0 small" id="jaccard-table">
+          <thead class="sticky-top">
+            <tr>
+              <th class="text-end num-col">#</th>
+              <th>Loại từ 1</th>
+              <th>Loại từ 2</th>
+              <th class="text-end num-col">Từ dùng chung</th>
+              <th class="text-end num-col" title="Kích thước tập danh từ đại diện của loại từ 1">|T1|</th>
+              <th class="text-end num-col" title="Kích thước tập danh từ đại diện của loại từ 2">|T2|</th>
+              <th class="text-end num-col" title="Hệ số tương đồng Jaccard = giao / hợp, từ 0 đến 1">Jaccard</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody class="table-group-divider" id="jaccard-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card-footer bg-body d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 py-2">
+      <div class="small text-body-secondary" id="jaccard-pagination-info">Trang 1 / 1</div>
+      <nav aria-label="Phân trang bảng tương đồng Jaccard">
+        <ul class="pagination pagination-sm mb-0 flex-wrap justify-content-center" id="jaccard-pagination"></ul>
+      </nav>
+    </div>
+  </section>
+</main>
+
+  <footer class="site-footer bg-body border-top mt-auto py-3 text-body-secondary" id="site-footer"><div class="container-fluid px-3 px-lg-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+<span><strong>VanhFreq8D</strong> – Từ điển tần suất tiếng Việt 8 miền</span>
+<span>test</span>
+</div></footer>
+
+  <script crossorigin="anonymous" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
+  <script crossorigin="anonymous" integrity="sha256-qnKBpGsr7nLVfYf3EP99TghbbERoGw63lVbdJRPJbqg=" src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
+  <script type="module" src="./classifier_noun_topic.js"></script>
+
+</body>
+</html>
